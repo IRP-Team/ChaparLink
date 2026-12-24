@@ -6,18 +6,11 @@ build-backend = "setuptools.build_meta"
 name = "chaparlink"
 version = "2.0.0"
 description = "Reliable named UART messaging for embedded devices, Linux, Raspberry Pi and Jetson"
-readme = "../README.md"
 requires-python = ">=3.8"
 license = { file = "../LICENSE" }
 authors = [{ name = "IRP-Team" }]
 dependencies = ["pyserial>=3.5"]
-classifiers = [
-  "Programming Language :: Python :: 3",
-  "Programming Language :: Python :: 3 :: Only",
-  "Operating System :: POSIX :: Linux",
-  "Topic :: System :: Hardware",
-  "Topic :: Communications",
-]
+classifiers = ["Programming Language :: Python :: 3", "Programming Language :: Python :: 3 :: Only", "Operating System :: POSIX :: Linux", "Topic :: System :: Hardware", "Topic :: Communications"]
 
 [project.scripts]
 chaparlink-monitor = "chaparlink:_monitor"

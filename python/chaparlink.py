@@ -202,6 +202,10 @@ def _unpack(kind, data):
         return data.decode(errors="replace")
     if kind == BYTES:
         return bytes(data)
+    if kind not in (INT_LIST, FLOAT_LIST):
+        raise ValueError("unknown value type")
+    if len(data) % 8:
+        raise ValueError("invalid numeric-list payload length")
     code = {INT_LIST: "q", FLOAT_LIST: "d"}[kind]
     return list(struct.unpack("<%d%s" % (len(data) // 8, code), data))
 
@@ -279,7 +283,18 @@ class Chapar:
         return self._transmit(VALUE, payload, safe)
 
     def send_safe(self, name, value):
+        """Send a named value and wait for the peer's ACK."""
         return self.send(name, value, safe=True)
+
+    # Descriptive v2 API names; existing names remain compatible.
+    def send_value(self, name, value, reliable=False):
+        return self.send(name, value, safe=reliable)
+
+    def send_message(self, name, value, reliable=False):
+        return self.send_value(name, value, reliable=reliable)
+
+    def send_reliable(self, name, value):
+        return self.send_safe(name, value)
 
     def start_background(self):
         """Run update() in a thread: no loop needed."""
@@ -320,6 +335,13 @@ class Chapar:
     def on(self, name, function=None):
         return self._register(self._named, name, function)
 
+    def on_receive(self, name, function=None):
+        """Register a callback for a received named value."""
+        return self.on(name, function)
+
+    def receive_on(self, name, function=None):
+        return self.on_receive(name, function)
+
     def on_big(self, name, function=None):
         return self._register(self._bigs, name, function)
 
@@ -327,8 +349,15 @@ class Chapar:
         self._any = function
         return function
 
+    def on_receive_any(self, function):
+        """Register a callback for every received named value."""
+        return self.on_any(function)
+
     def get(self, name, default=None):
         return self._latest.get(name, default)
+
+    def last_received(self, name, default=None):
+        return self.get(name, default)
 
     # ---------- ask and answer ----------
     def answer(self, name, function=None):
@@ -390,7 +419,9 @@ class Chapar:
 
     @staticmethod
     def _key(name):
-        key = name.encode()
+        if not isinstance(name, str):
+            raise TypeError("message name must be str")
+        key = name.encode("utf-8")
         if not 1 <= len(key) <= 32:
             raise ValueError("name must be 1..32 bytes")
         return key
@@ -447,7 +478,11 @@ class Chapar:
                 self._any(name, value)
 
     def _receive_big(self, data):
+        if len(data) < 9:
+            return
         n = data[0]
+        if not 1 <= n <= 32 or len(data) < n + 9:
+            return
         name = data[1:n + 1].decode()
         offset, total = struct.unpack("<II", data[n + 1:n + 9])
         if name not in self._bigs or total > self.max_big_size:

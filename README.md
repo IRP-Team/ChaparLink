@@ -1,14 +1,12 @@
 <div dir="rtl">
 
-# ChaparLink 2.0.0 — چاپار لینک
+# 📮 ChaparLink 2.0.0 — چاپار لینک
 
-کتابخانه پیام‌محور UART برای ارتباط بین ESP32، Arduino، Raspberry Pi، Jetson و Linux؛ با API روشن برای **ارسال** و **دریافت**.
+کتابخانه ارتباط پیام‌محور UART برای ESP32، Arduino، Raspberry Pi، Jetson و Linux.
 
-> شاخه توسعه 2.0.0: تغییرات در حال آماده‌سازی است؛ تست سخت‌افزاری Raspberry Pi و بردها باید جداگانه انجام شود.
+**نسخه 2.0.0 در شاخه توسعه:** نام‌های روشن‌تر ارسال/دریافت، بهبود اعتبارسنجی داده‌های Python، بسته‌بندی Python 3 و راهنمای Raspberry Pi.
 
-## نصب Python 3
-
-پیشنهاد: Python 3.8 یا جدیدتر و محیط مجازی
+## نصب Python 3 روی Raspberry Pi
 
 ```bash
 sudo apt update
@@ -19,42 +17,27 @@ python -m pip install --upgrade pip
 python -m pip install "git+https://github.com/IRP-Team/ChaparLink.git@v2.0.0-dev#subdirectory=python"
 ```
 
-اگر از مخزن کلون‌شده نصب می‌کنی:
-
-```bash
-git clone https://github.com/IRP-Team/ChaparLink.git
-cd ChaparLink/python
-python3 -m pip install .
-```
-
-## Python API — ارسال و دریافت
+## نمونه Python — ارسال و دریافت واضح
 
 ```python
 from chaparlink import Chapar
 
 link = Chapar("/dev/serial0", speed=115200)
 
-# دریافت پیام مشخص
 @link.on_receive("led")
 def receive_led(value):
     print("Received LED command:", value)
 
-# دریافت هر پیام
 @link.on_receive_any
 def receive_any(name, value):
     print(f"RX | {name} = {value!r}")
 
-# ارسال عادی (بدون انتظار ACK)
-link.send_value("temperature", 24.6)
-
-# ارسال مطمئن (با انتظار ACK)
-ok = link.send_reliable("status", "ready")
+link.send_value("temperature", 24.6)       # ارسال عادی
+ok = link.send_reliable("status", "ready") # ارسال با ACK
 print("ACK:", ok)
 
-# مقدار آخر دریافت‌شده
-print(link.last_received("led"))
+print("Last LED value:", link.last_received("led"))
 
-# پردازش پیام‌ها در حلقه برنامه
 try:
     while True:
         link.update()
@@ -64,7 +47,7 @@ finally:
     link.close()
 ```
 
-### اجرا در پس‌زمینه
+## اجرای پس‌زمینه
 
 ```python
 link.start_background()
@@ -74,41 +57,31 @@ link.stop_background()
 link.close()
 ```
 
-**مهم:** از `update()` و اجرای پس‌زمینه به‌صورت هم‌زمان استفاده نکن. تابع‌های callback را کوتاه نگه دار و داخل callback ارسال مطمئن یا `ask()` فراخوانی نکن؛ برای کار طولانی، داده را به صف برنامه منتقل کن.
+از `update()` و thread پس‌زمینه هم‌زمان استفاده نکن. callbackها را کوتاه نگه دار؛ برای عملیات طولانی از صف استفاده کن.
 
-## API سازگار با نسخه قبل
+## نام‌های API نسخه 2
 
-نام‌های قدیمی همچنان حفظ شده‌اند:
+| کار | نام پیشنهادی |
+|---|---|
+| ارسال عادی | `send_value(name, value)` |
+| ارسال مطمئن با ACK | `send_reliable(name, value)` |
+| ارسال پیام | `send_message(name, value, reliable=False)` |
+| دریافت یک نام | `on_receive(name, callback)` |
+| دریافت همه پیام‌ها | `on_receive_any(callback)` |
+| آخرین مقدار دریافت‌شده | `last_received(name, default=None)` |
 
-- `send(name, value, safe=False)`
-- `send_safe(name, value)`
-- `on(name, callback)`
-- `on_any(callback)`
-- `get(name, default=None)`
+API قبلی `send`، `send_safe`، `on`، `on_any` و `get` همچنان برای سازگاری حفظ شده‌اند.
 
-نام‌های روشن نسخه 2:
+## Raspberry Pi UART
 
-- `send_value(name, value, reliable=False)`
-- `send_message(name, value, reliable=False)`
-- `send_reliable(name, value)`
-- `on_receive(name, callback)`
-- `receive_on(name, callback)`
-- `on_receive_any(callback)`
-- `last_received(name, default=None)`
+- TX به RX، RX به TX و GND مشترک
+- منطق UART برابر 3.3V است؛ سیگنال 5V را مستقیم وصل نکن
+- UART را در تنظیمات Raspberry Pi فعال و کنسول serial را روی آن غیرفعال کن
+- پورت را مشخص کن: `/dev/serial0` یا `/dev/ttyUSB0`
+- برای مجوز پورت، عضویت کاربر در گروه `dialout` را بررسی کن
+- نصب PySerial را با همان Python/venv انجام بده که برنامه را اجرا می‌کند
 
-ثبت callback به شکل decorator یا با پاس دادن تابع قابل استفاده است.
-
-## Raspberry Pi / Jetson: UART
-
-- TX دستگاه اول → RX دستگاه دوم
-- RX دستگاه اول → TX دستگاه دوم
-- GND مشترک
-- UART معمولاً 3.3V است؛ سیگنال 5V را مستقیم متصل نکن.
-- روی Raspberry Pi پورت UART را در تنظیمات سیستم فعال کن و از غیرفعال بودن کنسول سریال روی همان پورت مطمئن شو.
-- مسیر پورت را مشخص کن: `/dev/serial0` یا پورت USB مانند `/dev/ttyUSB0`.
-- مجوز دسترسی: کاربر را به گروه `dialout` اضافه کن و پس از آن دوباره وارد سیستم شو.
-
-## Arduino / C++
+## Arduino / ESP32
 
 ```cpp
 #include <ChaparLink.h>
@@ -118,7 +91,7 @@ void setup() {
   Serial.begin(115200);
   link.begin(16, 17, 115200); // RX, TX
   link.on("command", [](const chapar::Value& value) {
-    // handle received value
+    // handle received command
   });
   link.send("ready", true);
 }
@@ -127,21 +100,8 @@ void loop() {
 }
 ```
 
-## نوع داده‌ها
+## وضعیت تست
 
-Boolean، integer، float، string، bytes و لیست عددی. نام پیام باید 1 تا 32 بایت UTF-8 باشد. داده حجیم از `send_big` و `on_big` پشتیبانی می‌کند.
-
-## عیب‌یابی Raspberry Pi
-
-1. `python -c "import serial; print(serial.__version__)"`
-2. `ls -l /dev/serial0 /dev/ttyUSB0`
-3. `groups` و بررسی عضویت در `dialout`
-4. مطمئن شو پورت توسط برنامه دیگری باز نشده.
-5. از `python3 -m pip install pyserial` استفاده کن؛ نصب را با همان Python اجرا کن که اسکریپت را اجرا می‌کند.
-6. برای خطا، مدل Pi، سیستم‌عامل، مسیر UART، baud rate و traceback کامل را ثبت کن.
-
-## وضعیت اعتبارسنجی
-
-تغییرات API و فایل‌های metadata در شاخه v2.0.0-dev اعمال شده‌اند. این commit به معنی تست فیزیکی همه Raspberry Piها، مبدل‌ها یا بردها نیست. پیش از انتشار نهایی باید CI برای Python و تست تبادل Python/C++ و آزمون سخت‌افزاری UART انجام شود.
+شاخه `v2.0.0-dev` شامل تغییرات API Python، metadata نسخه 2.0.0، راهنمای نصب و GitHub Actions برای آزمون Python 3.8 تا 3.13 است. تست CI یا تست روی سخت‌افزار واقعی باید قبل از انتشار نهایی موفق شود؛ فعلاً این شاخه را release نهایی و تست‌شده روی Raspberry Pi فرض نکن.
 
 </div>

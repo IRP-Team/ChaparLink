@@ -98,7 +98,7 @@ uart.send("temperature", 24.7);
 ## 3.2 برای Python در Linux
 
 - Linux
-- Python نسخه 3.7 یا جدیدتر
+- Python نسخه 3.9 یا جدیدتر
 - pip
 - دسترسی به پورت سریال
 
@@ -405,7 +405,7 @@ uart.begin(115200);
 python3 --version
 ```
 
-نسخه Python نصب‌شده را نمایش می‌دهد. پروژه به Python نسخه 3.7 یا جدیدتر نیاز دارد.
+نسخه Python نصب‌شده را نمایش می‌دهد. پروژه به Python نسخه 3.9 یا جدیدتر نیاز دارد.
 
 ### دستور 2: نصب ChaparLink
 
@@ -861,6 +861,18 @@ uart.on("temperature", [](const chapar::Value& value) {
 | lastError() | خواندن آخرین خطای ثبت‌شده |
 
 ## 11.2 توابع Python
+
+در API نسخه 2 نام‌های صریح‌تر زیر اضافه شده‌اند و نام‌های قبلی برای سازگاری حفظ شده‌اند:
+
+| تابع | کاربرد |
+|---|---|
+| `send_value(name, value)` | ارسال عادی |
+| `send_message(name, value, reliable=False)` | ارسال پیام با امکان ACK |
+| `send_reliable(name, value)` | ارسال همراه با انتظار ACK |
+| `on_receive(name, callback)` | ثبت دریافت‌کننده یک نام |
+| `receive_on(name, callback)` | نام جایگزین برای ثبت دریافت‌کننده |
+| `on_receive_any(callback)` | دریافت همه پیام‌های نام‌دار |
+| `last_received(name, default=None)` | آخرین مقدار دریافتی |
 
 | تابع | کاربرد |
 |---|---|

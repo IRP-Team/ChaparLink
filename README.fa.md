@@ -6,7 +6,7 @@
 
 **ارسال پیام‌های نام‌دار و نوع‌دار روی UART، بدون پردازش دستی بایت‌ها**
 
-[![Version](https://img.shields.io/badge/version-1.1.0-blue)](https://github.com/IRP-Team/ChaparLink)
+[![Version](https://img.shields.io/badge/version-2.0.0-blue)](https://github.com/IRP-Team/ChaparLink)
 [![Arduino](https://img.shields.io/badge/Arduino-ESP32%20%7C%20Lite-00979D)](https://github.com/IRP-Team/ChaparLink)
 [![Linux](https://img.shields.io/badge/Linux-C%2B%2B%20%7C%20Python-orange)](https://github.com/IRP-Team/ChaparLink)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
@@ -67,6 +67,14 @@ ChaparLink میکروکنترلرها و رایانه‌های لینوکسی ر
 اگر کتابخانه در **Include Library** دیده نمی‌شود، مسیر Sketchbook فعال را بررسی کنید و مطمئن شوید فایل `library.properties` مستقیماً در `libraries/ChaparLink/` قرار دارد. راهنمای [نصب و عیب‌یابی](docs/GETTING_STARTED.md#31-arduino-ide) را ببینید.
 
 ### Python
+
+برای دریافت شاخه توسعه 2.0.0:
+
+```bash
+python3 -m pip install "git+https://github.com/IRP-Team/ChaparLink.git@v2.0.0-dev#subdirectory=python"
+```
+
+API جدید Python شامل `send_value`، `send_reliable`، `on_receive`، `on_receive_any` و `last_received` است. نام‌های قبلی برای سازگاری حفظ شده‌اند.
 
 ```bash
 python3 -m pip install "git+https://github.com/IRP-Team/ChaparLink.git#subdirectory=python"

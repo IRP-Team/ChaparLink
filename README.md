@@ -6,7 +6,7 @@
 
 **کتابخانه ارتباط پیام‌محور از طریق UART برای میکروکنترلرها و سیستم‌های Linux**
 
-[![Version](https://img.shields.io/badge/version-1.1.0-blue)](https://github.com/IRP-Team/ChaparLink)
+[![Version](https://img.shields.io/badge/version-2.0.0-blue)](https://github.com/IRP-Team/ChaparLink)
 [![Arduino](https://img.shields.io/badge/Arduino-ESP32%20%7C%20Lite-00979D)](https://github.com/IRP-Team/ChaparLink)
 [![Linux](https://img.shields.io/badge/Linux-C%2B%2B%20%7C%20Python-orange)](https://github.com/IRP-Team/ChaparLink)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
@@ -68,6 +68,14 @@ uart.send("temperature", 24.7);
 اگر کتابخانه در فهرست Include Library دیده نمی‌شود، مسیر Sketchbook و محل قرارگیری فایل library.properties را بررسی کنید. راهنمای کامل نصب و عیب‌یابی در مستندات آمده است.
 
 ### Python در Linux
+
+نسخه توسعه 2.0.0 را می‌توان با دستور زیر نصب کرد:
+
+```bash
+python3 -m pip install "git+https://github.com/IRP-Team/ChaparLink.git@v2.0.0-dev#subdirectory=python"
+```
+
+API جدید Python: `send_value` برای ارسال عادی، `send_reliable` برای ارسال با ACK، `on_receive` برای دریافت یک نام، `on_receive_any` برای دریافت همه پیام‌ها و `last_received` برای خواندن آخرین مقدار است. نام‌های قبلی همچنان حفظ شده‌اند.
 
 برای نصب مستقیم:
 

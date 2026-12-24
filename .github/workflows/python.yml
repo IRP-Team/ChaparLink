@@ -1,0 +1,27 @@
+name: Python validation
+
+on:
+  push:
+    branches: ["main", "v2.0.0-dev"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  python:
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: python -m pip install --upgrade pip
+      - run: python -m pip install ./python
+      - run: python -m compileall -q python tests
+      - run: python -c "from chaparlink import Chapar; print(Chapar.__name__)"
+      - run: python -m unittest discover -s tests -p "test_python_unit.py" -v
+      - run: timeout 120s python tests/test_chapar.py
+      - run: timeout 60s python tests/test_lite.py

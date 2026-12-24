@@ -1,6 +1,6 @@
 # راهنمای کامل نصب، راه‌اندازی و برنامه‌نویسی ChaparLink
 
-> نسخه مستندات: 1.1.0  
+> نسخه مستندات: 2.0.0  
 > زبان: فارسی  
 > مخزن پروژه: https://github.com/IRP-Team/ChaparLink
 
@@ -98,7 +98,7 @@ uart.send("temperature", 24.7);
 ## 3.2 برای Python در Linux
 
 - Linux
-- Python نسخه 3.7 یا جدیدتر
+- Python نسخه 3.9 یا جدیدتر
 - pip
 - دسترسی به پورت سریال
 
@@ -405,12 +405,12 @@ uart.begin(115200);
 python3 --version
 ```
 
-نسخه Python نصب‌شده را نمایش می‌دهد. پروژه به Python نسخه 3.7 یا جدیدتر نیاز دارد.
+نسخه Python نصب‌شده را نمایش می‌دهد. پروژه به Python نسخه 3.9 یا جدیدتر نیاز دارد.
 
 ### دستور 2: نصب ChaparLink
 
 ```bash
-python3 -m pip install "git+https://github.com/IRP-Team/ChaparLink.git#subdirectory=python"
+python3 -m pip install "git+https://github.com/IRP-Team/ChaparLink.git@v2.0.0-dev#subdirectory=python"
 ```
 
 اجزای دستور:
@@ -462,7 +462,7 @@ source .venv/bin/activate
 ### دستور 5: نصب کتابخانه
 
 ```bash
-python -m pip install "git+https://github.com/IRP-Team/ChaparLink.git#subdirectory=python"
+python -m pip install "git+https://github.com/IRP-Team/ChaparLink.git@v2.0.0-dev#subdirectory=python"
 ```
 
 ChaparLink را در محیط مجازی فعال‌شده نصب می‌کند.
@@ -484,9 +484,9 @@ from chaparlink import Chapar
 
 uart = Chapar("/dev/serial0", speed=115200)
 
-uart.on("temperature", lambda value: print("Temperature:", value))
+uart.on_receive("temperature", lambda value: print("Temperature:", value))
 
-uart.every(1.0, lambda: uart.send("led", True))
+uart.every(1.0, lambda: uart.send_value("led", True))
 
 try:
     uart.run()
@@ -520,7 +520,7 @@ uart = Chapar("/dev/serial0", speed=115200)
 **3. ثبت تابع دریافت**
 
 ```python
-uart.on("temperature", lambda value: print("Temperature:", value))
+uart.on_receive("temperature", lambda value: print("Temperature:", value))
 ```
 
 هنگامی که پیام temperature برسد، مقدار آن در ترمینال چاپ می‌شود.
@@ -861,6 +861,18 @@ uart.on("temperature", [](const chapar::Value& value) {
 | lastError() | خواندن آخرین خطای ثبت‌شده |
 
 ## 11.2 توابع Python
+
+در API نسخه 2 نام‌های صریح‌تر زیر اضافه شده‌اند و نام‌های قبلی برای سازگاری حفظ شده‌اند:
+
+| تابع | کاربرد |
+|---|---|
+| `send_value(name, value)` | ارسال عادی |
+| `send_message(name, value, reliable=False)` | ارسال پیام با امکان ACK |
+| `send_reliable(name, value)` | ارسال همراه با انتظار ACK |
+| `on_receive(name, callback)` | ثبت دریافت‌کننده یک نام |
+| `receive_on(name, callback)` | نام جایگزین برای ثبت دریافت‌کننده |
+| `on_receive_any(callback)` | دریافت همه پیام‌های نام‌دار |
+| `last_received(name, default=None)` | آخرین مقدار دریافتی |
 
 | تابع | کاربرد |
 |---|---|

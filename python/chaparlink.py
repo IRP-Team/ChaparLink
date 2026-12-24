@@ -9,6 +9,9 @@ import traceback
 import serial
 
 DATA, RELIABLE, ACK = 0, 1, 2
+__version__ = "2.0.0"
+__all__ = ["Chapar"]
+
 MAX_PAYLOAD = 512
 
 
@@ -69,8 +72,7 @@ class _Protocol:
     def _write(self, data):
         try:
             if self.ser.is_open:
-                self.ser.write(data)
-                return True
+                return self.ser.write(data) == len(data)
         except serial.SerialTimeoutException:
             pass
         except (serial.SerialException, OSError):
@@ -185,26 +187,37 @@ def _pack(value):
     if isinstance(value, (bytes, bytearray)):
         return BYTES, bytes(value)
     if isinstance(value, (list, tuple)):
-        if all(isinstance(x, int) for x in value):
+        if all(isinstance(x, int) and not isinstance(x, bool) for x in value):
             return INT_LIST, struct.pack("<%dq" % len(value), *value)
-        return FLOAT_LIST, struct.pack("<%dd" % len(value), *value)
+        if all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in value):
+            return FLOAT_LIST, struct.pack("<%dd" % len(value), *value)
+        raise TypeError("numeric lists may contain only int or float values")
     raise TypeError("cannot send %s" % type(value).__name__)
 
 
 def _unpack(kind, data):
     if kind == BOOL:
-        return data != b"\0"
+        if len(data) != 1 or data[0] not in (0, 1):
+            raise ValueError("invalid Boolean payload")
+        return bool(data[0])
     if kind == INT:
+        if len(data) != 8:
+            raise ValueError("invalid integer payload length")
         return struct.unpack("<q", data)[0]
     if kind == FLOAT:
+        if len(data) != 8:
+            raise ValueError("invalid float payload length")
         return struct.unpack("<d", data)[0]
     if kind == STRING:
         return data.decode(errors="replace")
     if kind == BYTES:
         return bytes(data)
+    if kind not in (INT_LIST, FLOAT_LIST):
+        raise ValueError("unknown value type")
+    if len(data) % 8:
+        raise ValueError("invalid numeric-list payload length")
     code = {INT_LIST: "q", FLOAT_LIST: "d"}[kind]
     return list(struct.unpack("<%d%s" % (len(data) // 8, code), data))
-
 
 def _locked(method):
     @functools.wraps(method)
@@ -279,7 +292,18 @@ class Chapar:
         return self._transmit(VALUE, payload, safe)
 
     def send_safe(self, name, value):
+        """Send a named value and wait for the peer's ACK."""
         return self.send(name, value, safe=True)
+
+    # Descriptive v2 API names; existing names remain compatible.
+    def send_value(self, name, value, reliable=False):
+        return self.send(name, value, safe=reliable)
+
+    def send_message(self, name, value, reliable=False):
+        return self.send_value(name, value, reliable=reliable)
+
+    def send_reliable(self, name, value):
+        return self.send_safe(name, value)
 
     def start_background(self):
         """Run update() in a thread: no loop needed."""
@@ -307,6 +331,9 @@ class Chapar:
 
     @_locked
     def send_big(self, name, data):
+        if not isinstance(data, (bytes, bytearray, memoryview)):
+            raise TypeError("large payload must be bytes-like")
+        data = bytes(data)
         key = self._key(name)
         room = MAX_PAYLOAD - len(key) - 9
         for offset in range(0, max(len(data), 1), room):
@@ -320,6 +347,13 @@ class Chapar:
     def on(self, name, function=None):
         return self._register(self._named, name, function)
 
+    def on_receive(self, name, function=None):
+        """Register a callback for a received named value."""
+        return self.on(name, function)
+
+    def receive_on(self, name, function=None):
+        return self.on_receive(name, function)
+
     def on_big(self, name, function=None):
         return self._register(self._bigs, name, function)
 
@@ -327,8 +361,15 @@ class Chapar:
         self._any = function
         return function
 
+    def on_receive_any(self, function):
+        """Register a callback for every received named value."""
+        return self.on_any(function)
+
     def get(self, name, default=None):
         return self._latest.get(name, default)
+
+    def last_received(self, name, default=None):
+        return self.get(name, default)
 
     # ---------- ask and answer ----------
     def answer(self, name, function=None):
@@ -390,7 +431,9 @@ class Chapar:
 
     @staticmethod
     def _key(name):
-        key = name.encode()
+        if not isinstance(name, str):
+            raise TypeError("message name must be str")
+        key = name.encode("utf-8")
         if not 1 <= len(key) <= 32:
             raise ValueError("name must be 1..32 bytes")
         return key
@@ -447,7 +490,11 @@ class Chapar:
                 self._any(name, value)
 
     def _receive_big(self, data):
+        if len(data) < 9:
+            return
         n = data[0]
+        if not 1 <= n <= 32 or len(data) < n + 9:
+            return
         name = data[1:n + 1].decode()
         offset, total = struct.unpack("<II", data[n + 1:n + 9])
         if name not in self._bigs or total > self.max_big_size:
@@ -456,7 +503,11 @@ class Chapar:
             self._big = (name, bytearray())
         if not self._big or self._big[0] != name or offset != len(self._big[1]):
             return
-        self._big[1].extend(data[n + 9:])
+        chunk = data[n + 9:]
+        if offset > total or len(chunk) > total - offset:
+            self._big = None
+            return
+        self._big[1].extend(chunk)
         if len(self._big[1]) == total:
             done, self._big = bytes(self._big[1]), None
             self._bigs[name](done)

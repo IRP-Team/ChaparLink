@@ -112,22 +112,27 @@ class Chapar {
   const Stats& statistics() const { return protocol_.stats(); }
 
   // ---------- 2.0 names (preferred; the older ones above still work) ----------
-  bool sendConfirmed(const char* name, const Data& data) { return sendSafe(name, data); }
-  bool sendLarge(const char* name, const void* data, size_t size) { return sendBig(name, data, size); }
-  void onReceive(const char* name, ValueHandler h) { on(name, h); }
-  void onReceiveAny(AnyHandler h) { onAny(h); }
-  void onReceiveLarge(const char* name, BigHandler h) { onBig(name, h); }
-  void maxLargeSize(size_t bytes) { maxBigSize(bytes); }
-  Data lastReceived(const char* name) const { return get(name); }
-  void onRequest(const char* name, Answerer f) { answer(name, f); }
-  Data request(const char* name, const Data& argument = Data(true), uint32_t timeoutMs = 1000) {
+  bool sendValueConfirmed(const char* name, const Data& data) { return sendSafe(name, data); }
+  bool sendLargeData(const char* name, const void* data, size_t size) { return sendBig(name, data, size); }
+  void onValueReceived(const char* name, ValueHandler h) { on(name, h); }
+  void onAnyValueReceived(AnyHandler h) { onAny(h); }
+  void onLargeDataReceived(const char* name, BigHandler h) { onBig(name, h); }
+  void setMaxLargeDataSize(size_t bytes) { maxBigSize(bytes); }
+  Data getLastValue(const char* name) const { return get(name); }
+  void onPeerRequest(const char* name, Answerer f) { answer(name, f); }
+  Data requestFromPeer(const char* name, const Data& argument = Data(true), uint32_t timeoutMs = 1000) {
     return ask(name, argument, timeoutMs);
   }
-  void poll() { update(); }
-  void runForever() { run(); }
-  bool start() { return startBackground(); }
-  void stop() { stopBackground(); }
-  void onLog(TrafficHandler h) { onTraffic(h); }
+  void processMessages() { update(); }
+  void listenForever() { run(); }
+  bool startListening() { return startBackground(); }
+  void stopListening() { stopBackground(); }
+  void onMessageLog(TrafficHandler h) { onTraffic(h); }
+  bool sendValue(const char* name, const Data& data) { return send(name, data); }
+  void repeatEvery(uint32_t ms, Task task) { every(ms, task); }
+  void onPeerConnected(Task t) { onConnect(t); }
+  void onPeerDisconnected(Task t) { onDisconnect(t); }
+  bool isPeerConnected() { return isConnected(); }
 
   // plain text without the protocol (GPS, modems). Don't mix with the above.
   void writeLine(const char* line) { driver_.println(line); }

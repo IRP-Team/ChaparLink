@@ -1,78 +1,85 @@
+<div dir="rtl">
+
 <div align="center">
 
 # 📮 ChaparLink · چاپار
 
-**Named, typed messages over UART — without manual byte parsing.**
+**کتابخانه ارتباط پیام‌محور از طریق UART برای میکروکنترلرها و سیستم‌های Linux**
 
 [![Version](https://img.shields.io/badge/version-1.1.0-blue)](https://github.com/IRP-Team/ChaparLink)
 [![Arduino](https://img.shields.io/badge/Arduino-ESP32%20%7C%20Lite-00979D)](https://github.com/IRP-Team/ChaparLink)
 [![Linux](https://img.shields.io/badge/Linux-C%2B%2B%20%7C%20Python-orange)](https://github.com/IRP-Team/ChaparLink)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-**English** · [فارسی](README.fa.md) · [Full technical guide](docs/GETTING_STARTED.md)
+**فارسی** · [راهنمای نصب و آموزش گام‌به‌گام](docs/GETTING_STARTED.md)
 
 </div>
 
 ---
 
-ChaparLink connects microcontrollers and Linux computers over UART. Applications exchange named values such as `temperature` or `motor_rpm` instead of manually parsing a byte stream.
+## ChaparLink چیست؟
 
-The C++ and Python implementations share a protocol using **COBS framing**, **CRC16**, heartbeat messages, and optional acknowledgement with retries.
+ChaparLink ارتباط سریال را از تبادل دستی بایت‌ها به تبادل پیام‌های نام‌دار و نوع‌دار تبدیل می‌کند. به‌جای آن‌که خودتان جریان داده را تجزیه کنید، می‌توانید مقداری مانند دمای حسگر را با یک نام ارسال کنید:
 
-> **Security:** ChaparLink does not provide encryption or peer authentication. CRC16 detects accidental corruption; it is not a security feature.
+```cpp
+uart.send("temperature", 24.7);
+```
 
-## ✨ Features
+در سمت گیرنده، برای همان نام یک تابع دریافت‌کننده ثبت می‌کنید. پیاده‌سازی‌های کامل C++ و Python از پروتکل مشترکی با قاب‌بندی COBS، بررسی CRC16، پیام Heartbeat و تأیید دریافت اختیاری (ACK) استفاده می‌کنند.
 
-- Named, typed messages: booleans, integers, floating-point values, strings, bytes, and numeric lists.
-- Event-driven receive callbacks and latest-value access.
-- Optional protocol-level ACK and retry through `sendSafe` / `send_safe`.
-- Large-payload fragmentation and reassembly in the full C++ and Python implementations.
-- Request/reply callbacks (`ask` / `answer`) in the full implementations.
-- Heartbeat-based connection detection.
-- Manual polling or background task/thread processing.
-- Reduced-memory Arduino implementation for non-ESP32 boards.
+> **توجه امنیتی:** این کتابخانه رمزنگاری یا احراز هویت دستگاه مقابل را فراهم نمی‌کند. CRC16 فقط خطاهای تصادفی انتقال را تشخیص می‌دهد.
 
-## 🧭 Implementations
+## ✨ قابلیت‌ها
 
-| Target | Implementation | Feature set |
-|---|---|---|
-| ESP32 Arduino | Full C++ | Full API |
-| Linux C++ | Full C++ | Full API |
-| Linux Python | Python 3 | Full Python API |
-| Non-ESP32 Arduino | ChaparLite | Limited API; see guide |
+- ارسال و دریافت پیام‌های نام‌دار و نوع‌دار
+- پشتیبانی از Boolean، اعداد، رشته، Bytes و لیست‌های عددی در نسخه‌های کامل
+- دریافت رویدادمحور با Callback
+- ارسال تأییدشده و انتظار برای ACK
+- قطعه‌بندی و بازسازی داده حجیم در نسخه کامل C++ و Python
+- درخواست و پاسخ با ask و answer در نسخه‌های کامل
+- تشخیص وضعیت ارتباط با Heartbeat
+- پردازش دستی یا اجرای پس‌زمینه در نسخه‌های کامل
+- نسخه کم‌حافظه ChaparLite برای بردهای Arduino غیر ESP32
 
-The Arduino entry header selects the implementation at compile time. `architectures=*` in the Arduino metadata means the package can be discovered for different Arduino architectures; it does **not** mean every board supports every feature.
+## 🧭 کدام نسخه برای من مناسب است؟
 
-### Validation status
+| سخت‌افزار / محیط | پیاده‌سازی |
+|---|---|
+| ESP32 با Arduino Core | C++ کامل |
+| Arduino Uno / Nano و بردهای غیر ESP32 | ChaparLite |
+| Raspberry Pi / Jetson با Linux و C++ | C++ کامل |
+| Raspberry Pi / Jetson با Python | Python |
 
-- `tests/test_chapar.py`: Python ↔ C++ integration over Linux pseudo-terminals (PTYs).
-- `tests/test_lite.py`: Lite protocol exercised with a host-side mock Arduino Stream.
-- These tests do not constitute physical-board or electrical validation.
-- The project reports an ESP32 Arduino Core 2.0.9 compile target. Other board/core combinations should be treated as unverified until tested on the actual toolchain.
+هدر عمومی Arduino بر اساس معماری انتخاب‌شده، نسخه مناسب را وارد می‌کند. وجود پشتیبانی معماری در metadata به معنی یکسان بودن امکانات همه بردها نیست.
 
-## 📦 Installation
+## 📦 نصب سریع
 
 ### Arduino IDE
 
-1. Download the repository ZIP using GitHub **Code → Download ZIP**.
-2. In Arduino IDE, select **Sketch → Include Library → Add .ZIP Library…**.
-3. Choose the ZIP and include:
+1. از صفحه مخزن گزینه **Code → Download ZIP** را انتخاب کنید.
+2. در Arduino IDE به **Sketch → Include Library → Add .ZIP Library…** بروید.
+3. فایل ZIP دانلودشده را انتخاب کنید.
+4. در برنامه بنویسید:
 
 ```cpp
 #include <ChaparLink.h>
 ```
 
-If it does not appear in **Include Library**, check the active Sketchbook folder and confirm that `library.properties` is directly inside `libraries/ChaparLink/`. See the [installation and troubleshooting guide](docs/GETTING_STARTED.md#31-arduino-ide).
+اگر کتابخانه در فهرست Include Library دیده نمی‌شود، مسیر Sketchbook و محل قرارگیری فایل library.properties را بررسی کنید. راهنمای کامل نصب و عیب‌یابی در مستندات آمده است.
 
-### Python
+### Python در Linux
+
+برای نصب مستقیم:
 
 ```bash
 python3 -m pip install "git+https://github.com/IRP-Team/ChaparLink.git#subdirectory=python"
 ```
 
-### Linux C++ and Python installer
+برای سیستم‌هایی که نصب سراسری pip را محدود می‌کنند، از محیط مجازی Python استفاده کنید. دستورها در راهنمای گام‌به‌گام توضیح داده شده‌اند.
 
-For Debian-based systems (including Raspberry Pi OS and Ubuntu-based Jetson images), inspect and run:
+### C++ در Linux
+
+برای سیستم‌های مبتنی بر Debian و Ubuntu، نصب‌کننده پروژه در دسترس است:
 
 ```bash
 git clone https://github.com/IRP-Team/ChaparLink.git
@@ -80,11 +87,9 @@ cd ChaparLink
 sh install.sh
 ```
 
-The script uses `apt-get` and `sudo`, installs the C++ library, and creates a Python virtual environment at `~/.chaparlink`. See the [full guide](docs/GETTING_STARTED.md) before running it.
+این اسکریپت از apt-get و sudo استفاده می‌کند؛ پیش از اجرا، راهنمای نصب و محتوای اسکریپت را مطالعه کنید.
 
-## 🚀 Quick start
-
-### ESP32 Arduino — full implementation
+## 🚀 نمونه کوتاه ESP32
 
 ```cpp
 #include <ChaparLink.h>
@@ -92,10 +97,11 @@ The script uses `apt-get` and `sudo`, installs the C++ library, and creates a Py
 Chapar uart;
 
 void setup() {
-  Serial.begin(115200); // optional debug console
+  Serial.begin(115200);
   pinMode(2, OUTPUT);
 
-  uart.begin(16, 17, 115200); // RX, TX, baud
+  // ترتیب پایه‌ها: RX، TX، baud
+  uart.begin(16, 17, 115200);
 
   uart.on("led", [](const chapar::Value& value) {
     digitalWrite(2, value.toBool() ? HIGH : LOW);
@@ -111,95 +117,57 @@ void loop() {
 }
 ```
 
-### Non-ESP32 Arduino — Lite implementation
+**توضیح:** در ESP32 نسخه کامل استفاده می‌شود و باید پایه RX و TX را مشخص کنید. در Arduinoهای غیر ESP32، نسخه Lite انتخاب می‌شود و امضای begin متفاوت است.
 
-```cpp
-#include <ChaparLink.h>
+## 🔌 سیم‌کشی UART
 
-Chapar uart(Serial);
-
-void setup() {
-  Serial.begin(115200);
-  uart.begin(115200);
-  uart.on("led", [](const chapar::Value& value) {
-    digitalWrite(LED_BUILTIN, value.toBool());
-  });
-}
-
-void loop() {
-  uart.update();
-}
-```
-
-### Python — Linux
-
-```python
-from chaparlink import Chapar
-
-uart = Chapar("/dev/serial0", speed=115200)
-uart.on("temperature", lambda value: print("temperature:", value))
-uart.every(1.0, lambda: uart.send("led", True))  # Python interval is seconds
-try:
-    uart.run()
-finally:
-    uart.close()
-```
-
-More complete examples, API signatures, wiring notes, platform limits, and troubleshooting are in the **[bilingual technical guide](docs/GETTING_STARTED.md)**.
-
-## 🔌 UART wiring
-
-| Device A | Device B |
+| دستگاه اول | دستگاه دوم |
 |---|---|
 | TX | RX |
 | RX | TX |
 | GND | GND |
 
-Use matching serial settings; the recommended default is **115200, 8N1**. ESP32, Raspberry Pi, and Jetson GPIO UARTs use 3.3V logic. Do not connect a 5V Arduino TX directly to a 3.3V RX input. RS-232 requires a transceiver.
+تنظیم پیشنهادی **115200، 8N1** است. GPIOهای ESP32، Raspberry Pi و Jetson از منطق 3.3V استفاده می‌کنند. خروجی 5V را مستقیم به ورودی 3.3V متصل نکنید. برای RS-232 به ترنسیور مناسب نیاز است.
 
-## 📏 Important limits
+## 📏 محدودیت‌های مهم
 
-| Limit | Value |
+| مورد | مقدار |
 |---|---:|
-| Message name | 1–32 bytes |
-| Message payload: ESP32 / Linux | 512 bytes |
-| Message payload: non-ESP32 Arduino | 256 bytes |
-| Message payload: AVR | 64 bytes |
-| Lite receive handlers | 6 by default |
-| Full C++ large-payload reassembly | 32 KiB by default |
-| Python large-payload reassembly | 10 MiB by default |
+| طول نام پیام | 1 تا 32 بایت |
+| حداکثر payload در ESP32 و Linux | 512 بایت |
+| حداکثر payload در Arduino غیر ESP32 | 256 بایت |
+| حداکثر payload در AVR | 64 بایت |
+| تعداد پیش‌فرض Handler در Lite | 6 |
+| سقف پیش‌فرض بازسازی داده حجیم C++ | 32 KiB |
+| سقف پیش‌فرض بازسازی داده حجیم Python | 10 MiB |
 
-The message payload includes the name length, name, type identifier, and value. Lite does not expose large-payload transfer, request/reply, timers, or background processing. The guide documents API differences and callback restrictions.
+نسخه Lite امکانات داده حجیم، درخواست/پاسخ، زمان‌بندی داخلی و اجرای پس‌زمینه را ارائه نمی‌کند.
 
-## 🧪 Tests
+## 🧪 وضعیت تست‌ها
 
-On Linux, with Python, `pyserial`, and `g++` installed:
+- tests/test_chapar.py ارتباط Python و C++ را با پورت‌های مجازی Linux (PTY) بررسی می‌کند.
+- tests/test_lite.py نسخه Lite را با Arduino Stream ساختگی در محیط میزبان بررسی می‌کند.
+- این تست‌ها معادل اعتبارسنجی روی برد فیزیکی یا آزمون الکتریکی نیستند.
+- پروژه وضعیت کامپایل با ESP32 Arduino Core نسخه 2.0.9 را گزارش کرده است؛ سایر ترکیب‌های برد و Core را بدون آزمون، تأییدشده فرض نکنید.
 
-```bash
-python3 -m pip install pyserial
-python3 tests/test_chapar.py
-python3 tests/test_lite.py
-```
+## 📚 مستندات
 
-These are virtual-serial / mock-stream tests, not physical hardware qualification.
+- [راهنمای فارسی نصب، آموزش دستورها، مثال‌ها و عیب‌یابی](docs/GETTING_STARTED.md)
+- [مثال‌های پروژه](examples/)
+- [مجوز MIT](LICENSE)
 
-## 📚 Documentation
+## 🤝 مشارکت و گزارش خطا
 
-- [Full technical guide — English and فارسی](docs/GETTING_STARTED.md)
-- [Persian project overview](README.fa.md)
-- [Examples](examples/)
-- [License](LICENSE)
+برای گزارش مشکل، مدل برد یا میزبان، نسخه Arduino Core یا Python، سیستم‌عامل، نام پورت سریال، Baud rate، کد حداقلی و متن کامل خطا را ارسال کنید.
 
-## 🤝 Contributing
+## 📄 مجوز
 
-Bug reports and pull requests are welcome. Please include the board/host, Arduino Core or Python version, serial port, baud rate, a minimal reproducer, and the complete error output.
-
-## 📄 License
-
-MIT — see [LICENSE](LICENSE).
+این پروژه تحت مجوز MIT منتشر شده است. جزئیات در فایل [LICENSE](LICENSE) قرار دارد.
 
 <div align="center">
 
-**ChaparLink — bridging embedded devices and Linux, one message at a time.**
+**ChaparLink — پیوند ارتباطی میان سیستم‌های تعبیه‌شده و Linux**
+
+</div>
 
 </div>

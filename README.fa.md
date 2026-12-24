@@ -68,6 +68,14 @@ ChaparLink میکروکنترلرها و رایانه‌های لینوکسی ر
 
 ### Python
 
+برای دریافت شاخه توسعه 2.0.0:
+
+```bash
+python3 -m pip install "git+https://github.com/IRP-Team/ChaparLink.git@v2.0.0-dev#subdirectory=python"
+```
+
+API جدید Python شامل `send_value`، `send_reliable`، `on_receive`، `on_receive_any` و `last_received` است. نام‌های قبلی برای سازگاری حفظ شده‌اند.
+
 ```bash
 python3 -m pip install "git+https://github.com/IRP-Team/ChaparLink.git#subdirectory=python"
 ```

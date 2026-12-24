@@ -1,6 +1,6 @@
 # راهنمای کامل نصب، راه‌اندازی و برنامه‌نویسی ChaparLink
 
-> نسخه مستندات: 1.1.0  
+> نسخه مستندات: 2.0.0  
 > زبان: فارسی  
 > مخزن پروژه: https://github.com/IRP-Team/ChaparLink
 
@@ -410,7 +410,7 @@ python3 --version
 ### دستور 2: نصب ChaparLink
 
 ```bash
-python3 -m pip install "git+https://github.com/IRP-Team/ChaparLink.git#subdirectory=python"
+python3 -m pip install "git+https://github.com/IRP-Team/ChaparLink.git@v2.0.0-dev#subdirectory=python"
 ```
 
 اجزای دستور:
@@ -462,7 +462,7 @@ source .venv/bin/activate
 ### دستور 5: نصب کتابخانه
 
 ```bash
-python -m pip install "git+https://github.com/IRP-Team/ChaparLink.git#subdirectory=python"
+python -m pip install "git+https://github.com/IRP-Team/ChaparLink.git@v2.0.0-dev#subdirectory=python"
 ```
 
 ChaparLink را در محیط مجازی فعال‌شده نصب می‌کند.
@@ -484,9 +484,9 @@ from chaparlink import Chapar
 
 uart = Chapar("/dev/serial0", speed=115200)
 
-uart.on("temperature", lambda value: print("Temperature:", value))
+uart.on_receive("temperature", lambda value: print("Temperature:", value))
 
-uart.every(1.0, lambda: uart.send("led", True))
+uart.every(1.0, lambda: uart.send_value("led", True))
 
 try:
     uart.run()
@@ -520,7 +520,7 @@ uart = Chapar("/dev/serial0", speed=115200)
 **3. ثبت تابع دریافت**
 
 ```python
-uart.on("temperature", lambda value: print("Temperature:", value))
+uart.on_receive("temperature", lambda value: print("Temperature:", value))
 ```
 
 هنگامی که پیام temperature برسد، مقدار آن در ترمینال چاپ می‌شود.

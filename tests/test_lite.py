@@ -21,11 +21,11 @@ try:
     time.sleep(0.3)
     for name, value in [("i", -123456), ("f", 3.5), ("f", -0.25), ("b", True), ("s", "سلام")]:
         link._latest.pop(name + "2", None)
-        assert link.send_safe(name, value)
+        assert link.send_confirmed(name, value)
         end = time.time() + 2
-        while link.get(name + "2") is None and time.time() < end:
-            link.update()
-        assert link.get(name + "2") == value, (value, link.get(name + "2"))
+        while link.last_received(name + "2") is None and time.time() < end:
+            link.poll()
+        assert link.last_received(name + "2") == value, (value, link.last_received(name + "2"))
     assert link.is_connected()
     print("LITE TESTS PASSED")
 finally:

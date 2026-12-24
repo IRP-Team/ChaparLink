@@ -1,9 +1,8 @@
-import os, sys
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../../python"))
+# Install first (install.sh), or keep chaparlink.py next to this file.
 from chaparlink import Chapar
 
 uart = Chapar()
-uart.on("temp", lambda v: print("temp =", v))
-uart.on_connect(lambda: print("uptime:", uart.ask("uptime")))
+uart.on_receive("temp", lambda v: print("temp =", v))
+uart.on_connect(lambda: print("uptime:", uart.request("uptime")))
 uart.every(2, lambda: uart.send("led", True))
-uart.run()
+uart.run_forever()

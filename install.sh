@@ -1,14 +1,20 @@
 #!/bin/sh
-# Installs the C++ library and the Python module on Raspberry Pi, Jetson, Debian, Ubuntu.
+# Installs ChaparLink (C++ and Python) on Raspberry Pi, Jetson, Debian, Ubuntu.
 set -e
 sudo apt-get update
-sudo apt-get install -y git cmake g++ python3-venv
+sudo apt-get install -y git cmake g++ python3
 dir=$(mktemp -d)
-git clone --depth 1 https://github.com/IRP-team/ChaparLink.git "$dir"
+git clone --depth 1 https://github.com/IRP-Team/ChaparLink.git "$dir"
 cmake -S "$dir" -B "$dir/build"
 cmake --build "$dir/build"
 sudo cmake --build "$dir/build" --target install
-python3 -m venv "$HOME/.chaparlink"
-"$HOME/.chaparlink/bin/pip" install "$dir/python"
-rm -rf "$dir"
-echo "Done. Python: $HOME/.chaparlink/bin/python   Monitor: $HOME/.chaparlink/bin/chaparlink-monitor"
+# Python: into the system python3, so a plain "import chaparlink" works
+site=$(python3 -c "import sysconfig; print(sysconfig.get_paths()['purelib'])")
+sudo mkdir -p "$site"
+sudo install -m 644 "$dir/python/chaparlink.py" "$site/chaparlink.py"
+printf '#!/bin/sh\nexec python3 -m chaparlink "$@"\n' | sudo tee /usr/local/bin/chaparlink-monitor >/dev/null
+sudo chmod +x /usr/local/bin/chaparlink-monitor
+sudo rm -rf "$dir"
+sudo usermod -aG dialout "${SUDO_USER:-$(id -un)}" || true
+python3 -c "import chaparlink; print('ChaparLink', chaparlink.__version__, 'installed')"
+echo "Log out and in once (serial permission). Monitor: chaparlink-monitor"

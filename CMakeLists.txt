@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.10)
-project(ChaparLink VERSION 1.1.0 LANGUAGES CXX)
+project(ChaparLink VERSION 2.0.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 11)
 include(GNUInstallDirs)
 
@@ -15,6 +15,9 @@ target_link_libraries(chaparlink-demo chaparlink)
 install(TARGETS chaparlink EXPORT ChaparLinkTargets ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})
 install(DIRECTORY src/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/chaparlink
         FILES_MATCHING PATTERN "*.h" PATTERN "lite" EXCLUDE)
+# lets plain g++ find #include <ChaparLink.h> with no -I flag
+file(WRITE ${CMAKE_BINARY_DIR}/forward/ChaparLink.h "#include \"chaparlink/ChaparLink.h\"\n")
+install(FILES ${CMAKE_BINARY_DIR}/forward/ChaparLink.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 install(EXPORT ChaparLinkTargets FILE ChaparLinkConfig.cmake
         DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/ChaparLink)
 

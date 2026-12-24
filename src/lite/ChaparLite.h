@@ -140,6 +140,14 @@ class Chapar {
     return send(name, v);
   }
 
+  // 2.0 names (preferred; the older ones still work)
+  template <class T> bool sendValue(const char* name, T v) { return send(name, v); }
+  template <class T> bool sendValueConfirmed(const char* name, T v) { return sendSafe(name, v); }
+  bool onValueReceived(const char* name, Handler h) { return on(name, h); }
+  void onAnyValueReceived(AnyHandler h) { onAny(h); }
+  void processMessages() { update(); }
+  bool isPeerConnected() { return isConnected(); }
+
   bool on(const char* name, Handler h) {  // name must stay valid: use a literal
     if (count_ >= CHAPAR_MAX_HANDLERS) return false;
     names_[count_] = name;

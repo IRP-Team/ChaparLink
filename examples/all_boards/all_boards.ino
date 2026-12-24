@@ -17,13 +17,13 @@ unsigned long last = 0;
 void setup() {
   pinMode(LED_BUILTIN, OUTPUT);
   start();
-  uart.on("led", [](const chapar::Value& v) { digitalWrite(LED_BUILTIN, v.toBool()); });
+  uart.onValueReceived("led", [](const chapar::Value& v) { digitalWrite(LED_BUILTIN, v.toBool()); });
 }
 
 void loop() {
-  uart.update();
+  uart.processMessages();
   if (millis() - last >= 1000) {
     last = millis();
-    uart.send("uptime", millis() / 1000);
+    uart.sendValue("uptime", millis() / 1000);
   }
 }

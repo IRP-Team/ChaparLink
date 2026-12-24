@@ -7,12 +7,12 @@ void setup() {
   pinMode(2, OUTPUT);
   uart.begin(16, 17);  // RX pin, TX pin
 
-  uart.on("led", [](const Value& v) { digitalWrite(2, v.toBool()); });
-  uart.answer("uptime", [](const Value&) -> Data { return millis() / 1000; });
-  uart.every(1000, [] { uart.send("temp", 23.5); });
-  uart.onConnect([] { Serial.println("connected"); });
+  uart.onValueReceived("led", [](const Value& v) { digitalWrite(2, v.toBool()); });
+  uart.onPeerRequest("uptime", [](const Value&) -> Data { return millis() / 1000; });
+  uart.repeatEvery(1000, [] { uart.sendValue("temp", 23.5); });
+  uart.onPeerConnected([] { Serial.println("connected"); });
 }
 
 void loop() {
-  uart.update();
+  uart.processMessages();
 }

@@ -1,107 +1,173 @@
 <div dir="rtl">
 
-# 📮 ChaparLink 2.0.0 — چاپار لینک
+<div align="center">
 
-کتابخانه ارتباط پیام‌محور UART برای ESP32، Arduino، Raspberry Pi، Jetson و Linux.
+# 📮 ChaparLink · چاپار
 
-**نسخه 2.0.0 در شاخه توسعه:** نام‌های روشن‌تر ارسال/دریافت، بهبود اعتبارسنجی داده‌های Python، بسته‌بندی Python 3 و راهنمای Raspberry Pi.
+**کتابخانه ارتباط پیام‌محور از طریق UART برای میکروکنترلرها و سیستم‌های Linux**
 
-## نصب Python 3 روی Raspberry Pi
+[![Version](https://img.shields.io/badge/version-2.0.0-blue)](https://github.com/IRP-Team/ChaparLink)
+[![Arduino](https://img.shields.io/badge/Arduino-ESP32%20%7C%20Lite-00979D)](https://github.com/IRP-Team/ChaparLink)
+[![Linux](https://img.shields.io/badge/Linux-C%2B%2B%20%7C%20Python-orange)](https://github.com/IRP-Team/ChaparLink)
+[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-```bash
-sudo apt update
-sudo apt install -y python3 python3-venv python3-pip
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install --upgrade pip
-python -m pip install "git+https://github.com/IRP-Team/ChaparLink.git@v2.0.0-dev#subdirectory=python"
+**فارسی** · [راهنمای نصب و آموزش گام‌به‌گام](docs/GETTING_STARTED.md)
+
+</div>
+
+---
+
+## ChaparLink چیست؟
+
+ChaparLink ارتباط سریال را از تبادل دستی بایت‌ها به تبادل پیام‌های نام‌دار و نوع‌دار تبدیل می‌کند. به‌جای آن‌که خودتان جریان داده را تجزیه کنید، می‌توانید مقداری مانند دمای حسگر را با یک نام ارسال کنید:
+
+```cpp
+uart.send("temperature", 24.7);
 ```
 
-## نمونه Python — ارسال و دریافت واضح
+در سمت گیرنده، برای همان نام یک تابع دریافت‌کننده ثبت می‌کنید. پیاده‌سازی‌های کامل C++ و Python از پروتکل مشترکی با قاب‌بندی COBS، بررسی CRC16، پیام Heartbeat و تأیید دریافت اختیاری (ACK) استفاده می‌کنند.
 
-```python
-from chaparlink import Chapar
+> **توجه امنیتی:** این کتابخانه رمزنگاری یا احراز هویت دستگاه مقابل را فراهم نمی‌کند. CRC16 فقط خطاهای تصادفی انتقال را تشخیص می‌دهد.
 
-link = Chapar("/dev/serial0", speed=115200)
+## ✨ قابلیت‌ها
 
-@link.on_receive("led")
-def receive_led(value):
-    print("Received LED command:", value)
+- ارسال و دریافت پیام‌های نام‌دار و نوع‌دار
+- پشتیبانی از Boolean، اعداد، رشته، Bytes و لیست‌های عددی در نسخه‌های کامل
+- دریافت رویدادمحور با Callback
+- ارسال تأییدشده و انتظار برای ACK
+- قطعه‌بندی و بازسازی داده حجیم در نسخه کامل C++ و Python
+- درخواست و پاسخ با ask و answer در نسخه‌های کامل
+- تشخیص وضعیت ارتباط با Heartbeat
+- پردازش دستی یا اجرای پس‌زمینه در نسخه‌های کامل
+- نسخه کم‌حافظه ChaparLite برای بردهای Arduino غیر ESP32
 
-@link.on_receive_any
-def receive_any(name, value):
-    print(f"RX | {name} = {value!r}")
+## 🧭 کدام نسخه برای من مناسب است؟
 
-link.send_value("temperature", 24.6)       # ارسال عادی
-ok = link.send_reliable("status", "ready") # ارسال با ACK
-print("ACK:", ok)
-
-print("Last LED value:", link.last_received("led"))
-
-try:
-    while True:
-        link.update()
-except KeyboardInterrupt:
-    pass
-finally:
-    link.close()
-```
-
-## اجرای پس‌زمینه
-
-```python
-link.start_background()
-link.send_value("temperature", 24.6)
-# ...
-link.stop_background()
-link.close()
-```
-
-از `update()` و thread پس‌زمینه هم‌زمان استفاده نکن. callbackها را کوتاه نگه دار؛ برای عملیات طولانی از صف استفاده کن.
-
-## نام‌های API نسخه 2
-
-| کار | نام پیشنهادی |
+| سخت‌افزار / محیط | پیاده‌سازی |
 |---|---|
-| ارسال عادی | `send_value(name, value)` |
-| ارسال مطمئن با ACK | `send_reliable(name, value)` |
-| ارسال پیام | `send_message(name, value, reliable=False)` |
-| دریافت یک نام | `on_receive(name, callback)` |
-| دریافت همه پیام‌ها | `on_receive_any(callback)` |
-| آخرین مقدار دریافت‌شده | `last_received(name, default=None)` |
+| ESP32 با Arduino Core | C++ کامل |
+| Arduino Uno / Nano و بردهای غیر ESP32 | ChaparLite |
+| Raspberry Pi / Jetson با Linux و C++ | C++ کامل |
+| Raspberry Pi / Jetson با Python | Python |
 
-API قبلی `send`، `send_safe`، `on`، `on_any` و `get` همچنان برای سازگاری حفظ شده‌اند.
+هدر عمومی Arduino بر اساس معماری انتخاب‌شده، نسخه مناسب را وارد می‌کند. وجود پشتیبانی معماری در metadata به معنی یکسان بودن امکانات همه بردها نیست.
 
-## Raspberry Pi UART
+## 📦 نصب سریع
 
-- TX به RX، RX به TX و GND مشترک
-- منطق UART برابر 3.3V است؛ سیگنال 5V را مستقیم وصل نکن
-- UART را در تنظیمات Raspberry Pi فعال و کنسول serial را روی آن غیرفعال کن
-- پورت را مشخص کن: `/dev/serial0` یا `/dev/ttyUSB0`
-- برای مجوز پورت، عضویت کاربر در گروه `dialout` را بررسی کن
-- نصب PySerial را با همان Python/venv انجام بده که برنامه را اجرا می‌کند
+### Arduino IDE
 
-## Arduino / ESP32
+1. از صفحه مخزن گزینه **Code → Download ZIP** را انتخاب کنید.
+2. در Arduino IDE به **Sketch → Include Library → Add .ZIP Library…** بروید.
+3. فایل ZIP دانلودشده را انتخاب کنید.
+4. در برنامه بنویسید:
 
 ```cpp
 #include <ChaparLink.h>
-Chapar link;
+```
+
+اگر کتابخانه در فهرست Include Library دیده نمی‌شود، مسیر Sketchbook و محل قرارگیری فایل library.properties را بررسی کنید. راهنمای کامل نصب و عیب‌یابی در مستندات آمده است.
+
+### Python در Linux
+
+برای نصب مستقیم:
+
+```bash
+python3 -m pip install "git+https://github.com/IRP-Team/ChaparLink.git#subdirectory=python"
+```
+
+برای سیستم‌هایی که نصب سراسری pip را محدود می‌کنند، از محیط مجازی Python استفاده کنید. دستورها در راهنمای گام‌به‌گام توضیح داده شده‌اند.
+
+### C++ در Linux
+
+برای سیستم‌های مبتنی بر Debian و Ubuntu، نصب‌کننده پروژه در دسترس است:
+
+```bash
+git clone https://github.com/IRP-Team/ChaparLink.git
+cd ChaparLink
+sh install.sh
+```
+
+این اسکریپت از apt-get و sudo استفاده می‌کند؛ پیش از اجرا، راهنمای نصب و محتوای اسکریپت را مطالعه کنید.
+
+## 🚀 نمونه کوتاه ESP32
+
+```cpp
+#include <ChaparLink.h>
+
+Chapar uart;
 
 void setup() {
   Serial.begin(115200);
-  link.begin(16, 17, 115200); // RX, TX
-  link.on("command", [](const chapar::Value& value) {
-    // handle received command
+  pinMode(2, OUTPUT);
+
+  // ترتیب پایه‌ها: RX، TX، baud
+  uart.begin(16, 17, 115200);
+
+  uart.on("led", [](const chapar::Value& value) {
+    digitalWrite(2, value.toBool() ? HIGH : LOW);
   });
-  link.send("ready", true);
+
+  uart.every(1000, [] {
+    uart.send("temperature", 24.7);
+  });
 }
+
 void loop() {
-  link.update();
+  uart.update();
 }
 ```
 
-## وضعیت تست
+**توضیح:** در ESP32 نسخه کامل استفاده می‌شود و باید پایه RX و TX را مشخص کنید. در Arduinoهای غیر ESP32، نسخه Lite انتخاب می‌شود و امضای begin متفاوت است.
 
-شاخه `v2.0.0-dev` شامل تغییرات API Python، metadata نسخه 2.0.0، راهنمای نصب و GitHub Actions برای آزمون Python 3.8 تا 3.13 است. تست CI یا تست روی سخت‌افزار واقعی باید قبل از انتشار نهایی موفق شود؛ فعلاً این شاخه را release نهایی و تست‌شده روی Raspberry Pi فرض نکن.
+## 🔌 سیم‌کشی UART
+
+| دستگاه اول | دستگاه دوم |
+|---|---|
+| TX | RX |
+| RX | TX |
+| GND | GND |
+
+تنظیم پیشنهادی **115200، 8N1** است. GPIOهای ESP32، Raspberry Pi و Jetson از منطق 3.3V استفاده می‌کنند. خروجی 5V را مستقیم به ورودی 3.3V متصل نکنید. برای RS-232 به ترنسیور مناسب نیاز است.
+
+## 📏 محدودیت‌های مهم
+
+| مورد | مقدار |
+|---|---:|
+| طول نام پیام | 1 تا 32 بایت |
+| حداکثر payload در ESP32 و Linux | 512 بایت |
+| حداکثر payload در Arduino غیر ESP32 | 256 بایت |
+| حداکثر payload در AVR | 64 بایت |
+| تعداد پیش‌فرض Handler در Lite | 6 |
+| سقف پیش‌فرض بازسازی داده حجیم C++ | 32 KiB |
+| سقف پیش‌فرض بازسازی داده حجیم Python | 10 MiB |
+
+نسخه Lite امکانات داده حجیم، درخواست/پاسخ، زمان‌بندی داخلی و اجرای پس‌زمینه را ارائه نمی‌کند.
+
+## 🧪 وضعیت تست‌ها
+
+- tests/test_chapar.py ارتباط Python و C++ را با پورت‌های مجازی Linux (PTY) بررسی می‌کند.
+- tests/test_lite.py نسخه Lite را با Arduino Stream ساختگی در محیط میزبان بررسی می‌کند.
+- این تست‌ها معادل اعتبارسنجی روی برد فیزیکی یا آزمون الکتریکی نیستند.
+- پروژه وضعیت کامپایل با ESP32 Arduino Core نسخه 2.0.9 را گزارش کرده است؛ سایر ترکیب‌های برد و Core را بدون آزمون، تأییدشده فرض نکنید.
+
+## 📚 مستندات
+
+- [راهنمای فارسی نصب، آموزش دستورها، مثال‌ها و عیب‌یابی](docs/GETTING_STARTED.md)
+- [مثال‌های پروژه](examples/)
+- [مجوز MIT](LICENSE)
+
+## 🤝 مشارکت و گزارش خطا
+
+برای گزارش مشکل، مدل برد یا میزبان، نسخه Arduino Core یا Python، سیستم‌عامل، نام پورت سریال، Baud rate، کد حداقلی و متن کامل خطا را ارسال کنید.
+
+## 📄 مجوز
+
+این پروژه تحت مجوز MIT منتشر شده است. جزئیات در فایل [LICENSE](LICENSE) قرار دارد.
+
+<div align="center">
+
+**ChaparLink — پیوند ارتباطی میان سیستم‌های تعبیه‌شده و Linux**
+
+</div>
 
 </div>

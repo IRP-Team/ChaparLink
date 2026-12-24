@@ -1,199 +1,280 @@
-# ChaparLink
+<!-- ChaparLink bilingual documentation: فارسی + English -->
 
-**A lightweight, message-oriented UART communication library for ESP32 and Linux-based systems.**
+<div align="center">
 
-ChaparLink provides a consistent way for embedded devices and Linux computers to exchange typed data over a serial connection. Instead of handling raw byte streams and writing a custom parser for every project, you can send named values, register message handlers, request remote data, and transfer larger payloads through a simple API.
+# ChaparLink | چاپار
 
-The project includes a **C++ implementation for ESP32** and a **Python implementation for Linux hosts**, including platforms such as Raspberry Pi and NVIDIA Jetson.
+### ارتباط سریال پیام‌محور برای سیستم‌های تعبیه‌شده
+### Message-oriented UART communication for embedded systems
+
+[![Platform](https://img.shields.io/badge/platform-ESP32%20%7C%20Linux-blue)](https://github.com/IRP-Team/ChaparLink)
+[![Languages](https://img.shields.io/badge/languages-C%2B%2B%20%7C%20Python-orange)](https://github.com/IRP-Team/ChaparLink)
+[![Interface](https://img.shields.io/badge/interface-UART-lightgrey)](https://github.com/IRP-Team/ChaparLink)
+[![License](https://img.shields.io/badge/license-see%20LICENSE-green)](LICENSE)
+
+**[فارسی](#-معرفی-فارسی) · [English](#-overview-english) · [نصب / Installation](#-نصب--installation) · [شروع سریع / Quick start](#-شروع-سریع--quick-start)**
+
+</div>
 
 ---
 
-## Contents
+## 🇮🇷 معرفی | فارسی
 
-- [Highlights](#highlights)
-- [Platform support](#platform-support)
-- [How it works](#how-it-works)
-- [Hardware connection](#hardware-connection)
-- [Installation](#installation)
-  - [Arduino IDE](#arduino-ide--esp32)
-  - [Python on Linux](#python-on-linux)
-- [Quick start](#quick-start)
-  - [ESP32 (C++)](#esp32-c)
-  - [Linux host (Python)](#linux-host-python)
-- [API overview](#api-overview)
-- [Main-loop and background operation](#main-loop-and-background-operation)
-- [Payload limits](#payload-limits)
-- [Troubleshooting](#troubleshooting)
-- [Repository layout](#repository-layout)
-- [Running tests](#running-tests)
-- [Limitations and security](#limitations-and-security)
-- [Contributing](#contributing)
-- [License](#license)
+**ChaparLink** کتابخانه‌ای برای برقراری ارتباط سریال مبتنی بر پیام (Message-Oriented UART) میان میکروکنترلرها و رایانه‌های مبتنی بر لینوکس است. این کتابخانه جزئیات پردازش جریان خام سریال، قاب‌بندی پیام‌ها و تبدیل داده‌ها را مدیریت می‌کند تا توسعه‌دهنده بتواند به‌جای کار با بایت‌های خام، داده‌ها را با نام و نوع مشخص ارسال و دریافت کند.
 
-## Highlights
+این پروژه دو پیاده‌سازی اصلی دارد:
 
-- **Named messages:** send values using readable message names such as `"temperature"` or `"motor_speed"`.
-- **Typed data:** support for booleans, integers, floating-point values, strings, byte arrays, and numeric lists.
-- **Message handlers:** register callbacks for specific message names or for all incoming messages.
-- **Acknowledged delivery:** use the reliable-send API when the sender needs an acknowledgement.
-- **Large-data transfer:** split larger payloads into chunks and receive them through a dedicated callback.
-- **Request/response:** expose named functions on one device and call them remotely.
-- **Connection events:** detect connection and disconnection events using heartbeat traffic.
-- **Periodic tasks:** schedule callbacks without building a separate timer system.
-- **Background operation:** run communication processing in a background task or thread.
-- **Diagnostics:** inspect traffic, connection state, errors, and protocol statistics in C++.
-- **Raw serial access:** use line-oriented serial I/O for devices such as GPS receivers and modems. Raw I/O must not be mixed with ChaparLink protocol traffic on the same stream.
+- **C++ برای ESP32** با فریم‌ورک Arduino
+- **Python برای میزبان‌های Linux** مانند Raspberry Pi و NVIDIA Jetson
 
-## Platform support
+### قابلیت‌ها
 
-| Component | Platform | Language | Status |
-|---|---|---|---|
-| Embedded library | ESP32 with Arduino framework | C++ | Supported |
-| Host library | Linux-based systems, including Raspberry Pi and NVIDIA Jetson | Python 3 | Supported |
-| Native Linux C++ driver | Linux | C++ | Available in source; build and integration requirements depend on the host environment |
+| قابلیت | توضیح |
+|---|---|
+| پیام‌های نام‌گذاری‌شده | ارسال داده با شناسه‌هایی مانند temperature و motor_speed |
+| داده‌های نوع‌دار | Boolean، عدد صحیح، اعشاری، رشته، بایت و لیست عددی |
+| دریافت رویدادمحور | تعریف Callback برای پیام مشخص یا همه پیام‌ها |
+| ارسال تأییدشونده | دریافت ACK در سطح پروتکل |
+| انتقال داده حجیم | تقسیم داده به قطعات و بازسازی در سمت گیرنده |
+| درخواست و پاسخ | فراخوانی توابع ثبت‌شده روی دستگاه مقابل |
+| تشخیص اتصال | Heartbeat و رویدادهای اتصال و قطع اتصال |
+| اجرای پس‌زمینه | پردازش ارتباط در Task یا Thread پس‌زمینه |
+| زمان‌بندی | اجرای دوره‌ای توابع با every() |
+| عیب‌یابی | مشاهده وضعیت ارتباط و آمار پروتکل در پیاده‌سازی C++ |
+| ارتباط سریال خام | توابع خطی برای تجهیزاتی مانند GPS و مودم؛ جدا از ترافیک پروتکل |
 
-The Arduino library metadata currently targets **ESP32** (`architectures=esp32`). It is not advertised as a universal Arduino library for AVR, SAMD, or other unrelated architectures.
+### پلتفرم‌های پشتیبانی‌شده
 
-## How it works
+| بخش | پلتفرم | زبان |
+|---|---|---|
+| کتابخانه تعبیه‌شده | ESP32 با Arduino Framework | C++ |
+| کتابخانه میزبان | Linux، از جمله Raspberry Pi و Jetson | Python 3 |
+| درایور بومی | Linux | C++ |
 
-ChaparLink uses a framed serial protocol to carry named, typed messages between devices. The library handles framing, message decoding, data conversion, acknowledgements, heartbeat messages, and dispatching incoming messages to registered callbacks.
+> **توجه:** در فایل library.properties معماری کتابخانه Arduino برابر esp32 تعریف شده است؛ بنابراین این کتابخانه به‌عنوان کتابخانه عمومی برای بردهایی مانند Arduino Uno یا SAMD معرفی نمی‌شود.
 
-A typical connection looks like this:
+### معماری ارتباط
 
-```text
-+----------------------+       UART       +----------------------+
-|       ESP32          | <--------------> |   Linux host          |
-|                      |                  | Raspberry Pi / Jetson |
-|  ChaparLink (C++)    |                  |  ChaparLink (Python)  |
-|                      |                  |                      |
-|  send("temperature") |                  |  on("temperature")   |
-|  on("led")           |                  |  send("led", True)   |
-+----------------------+                  +----------------------+
-```
+در یک کاربرد معمول، ESP32 و رایانه لینوکسی از طریق UART با یکدیگر تبادل داده می‌کنند. هر سمت می‌تواند هم فرستنده و هم گیرنده باشد.
 
-Both endpoints must use compatible ChaparLink protocol implementations and matching serial settings.
+~~~mermaid
+flowchart LR
+    A["ESP32<br/>ChaparLink · C++"] <-->|"UART · TX / RX / GND"| B["Linux Host<br/>ChaparLink · Python"]
+    A --> C["Sensors / Actuators"]
+    B --> D["Application / Robotics / UI"]
+~~~
 
-## Hardware connection
+ChaparLink قاب‌بندی پیام، رمزگشایی، تبدیل نوع داده، ACK، Heartbeat و فراخوانی Callbackها را مدیریت می‌کند. هر دو سمت باید از پیاده‌سازی‌های سازگار و تنظیمات سریال یکسان استفاده کنند.
 
-For a direct UART connection, cross the transmit and receive lines and connect the grounds:
+---
 
-| ESP32 | Linux UART adapter / host |
+## 🇬🇧 Overview | English
+
+**ChaparLink** is a message-oriented UART communication library for exchanging structured data between embedded devices and Linux-based computers. It abstracts common serial-communication tasks—such as frame handling, message decoding, data conversion, acknowledgements, and callback dispatch—so applications can work with named values instead of raw byte streams.
+
+The project currently provides:
+
+- **C++ for ESP32** using the Arduino framework.
+- **Python for Linux hosts**, including Raspberry Pi and NVIDIA Jetson.
+
+### Key features
+
+- **Named messages:** exchange values using identifiers such as temperature and motor_speed.
+- **Typed values:** booleans, integers, floating-point numbers, strings, byte arrays, and numeric lists.
+- **Event-driven reception:** register callbacks for specific message names or all incoming messages.
+- **Acknowledged transmission:** request a protocol-level ACK.
+- **Large-payload transfer:** split data into chunks and reassemble it on the receiving side.
+- **Request/response:** expose named functions on one endpoint and call them from the other.
+- **Connection monitoring:** heartbeat-based connection and disconnection events.
+- **Background processing:** run communication handling in a task or thread.
+- **Periodic callbacks:** schedule recurring functions with every().
+- **Diagnostics:** inspect traffic and protocol statistics in the C++ implementation.
+- **Raw serial helpers:** line-oriented I/O for GPS receivers and modems. Raw I/O must remain separate from ChaparLink protocol traffic on the same UART stream.
+
+### Platform support
+
+| Component | Platform | Language |
+|---|---|---|
+| Embedded library | ESP32 with Arduino framework | C++ |
+| Host library | Linux, including Raspberry Pi and Jetson | Python 3 |
+| Native driver | Linux | C++ |
+
+> **Note:** The Arduino metadata declares architectures=esp32. ChaparLink is not advertised as a generic library for AVR, SAMD, or every Arduino-compatible board.
+
+### Communication architecture
+
+In a typical setup, an ESP32 and a Linux computer exchange messages over UART. Either endpoint can transmit and receive.
+
+~~~mermaid
+flowchart LR
+    A["ESP32<br/>ChaparLink · C++"] <-->|"UART · TX / RX / GND"| B["Linux Host<br/>ChaparLink · Python"]
+    A --> C["Sensors / Actuators"]
+    B --> D["Application / Robotics / UI"]
+~~~
+
+ChaparLink handles message framing, decoding, type conversion, acknowledgements, heartbeat traffic, and callback dispatch. Both endpoints must use compatible implementations and matching serial settings.
+
+---
+
+## 🔌 سیم‌کشی | Hardware connection
+
+برای اتصال مستقیم UART، پایه TX هر دستگاه را به RX دستگاه مقابل و پایه‌های GND را به یکدیگر متصل کنید.
+
+For a direct UART connection, connect each device's TX to the other device's RX, and connect the grounds.
+
+| ESP32 | مبدل UART / Linux Host |
 |---|---|
 | TX | RX |
 | RX | TX |
 | GND | GND |
 
-**Electrical compatibility matters:**
+<details>
+<summary><strong>نکات الکتریکی و ایمنی اتصال | Electrical notes</strong></summary>
 
-- Use a **3.3 V TTL UART** interface when connecting directly to ESP32 GPIO.
-- Do not connect 5 V logic signals directly to ESP32 GPIO.
-- Do not connect RS-232 voltage levels directly to a TTL UART. Use an appropriate level converter.
-- Make sure both devices use the same baud rate and serial configuration.
-- If the host does not expose a suitable 3.3 V UART, use a compatible USB-to-UART adapter.
+- از UART با سطح منطقی **3.3V TTL** برای اتصال مستقیم به GPIOهای ESP32 استفاده کنید.
+- سیگنال منطقی 5V را مستقیماً به GPIOهای ESP32 متصل نکنید.
+- سطح ولتاژ RS-232 با UART منطقی TTL یکسان نیست؛ برای اتصال آن‌ها از مبدل مناسب استفاده کنید.
+- نرخ Baud و سایر تنظیمات سریال دو سمت باید یکسان باشند.
+- در صورت نیاز از مبدل USB-to-UART سازگار با سطح ولتاژ دستگاه استفاده کنید.
 
-### Raspberry Pi
+- Use **3.3V TTL UART** for direct ESP32 GPIO connections.
+- Never apply 5V logic directly to ESP32 GPIO pins.
+- RS-232 voltage levels are not TTL UART levels; use a suitable transceiver.
+- Match the baud rate and serial configuration on both endpoints.
+- Use a compatible USB-to-UART adapter when required.
 
-Enable the UART hardware and disable the serial login console using:
+</details>
 
-```bash
+### تنظیمات میزبان لینوکسی | Linux host setup
+
+**Raspberry Pi**
+
+~~~bash
 sudo raspi-config
-```
+~~~
 
-Under **Interface Options → Serial Port**, disable the login shell over serial and enable the serial hardware. The exact menu wording may vary by Raspberry Pi OS release.
+در بخش **Interface Options → Serial Port**، کنسول ورود از طریق سریال را غیرفعال و سخت‌افزار UART را فعال کنید. نام گزینه‌ها ممکن است با نسخه سیستم‌عامل تفاوت داشته باشد.
 
-### NVIDIA Jetson
+Use raspi-config to disable the serial login shell and enable the UART hardware. Menu labels may vary by OS release.
 
-On Jetson systems, the UART may be occupied by a serial console service. If the target UART is managed by `nvgetty`, disable that service only after confirming that it is not needed for your device:
+**NVIDIA Jetson**
 
-```bash
+اگر UART موردنظر توسط سرویس nvgetty اشغال شده است، ابتدا مطمئن شوید این سرویس برای کاربرد شما ضروری نیست؛ سپس در صورت نیاز آن را غیرفعال کنید:
+
+~~~bash
 sudo systemctl disable --now nvgetty
-```
+~~~
 
-### Linux serial-port permissions
+If the target UART is managed by nvgetty, verify that the service is not needed before disabling it.
 
-On distributions that use the `dialout` group, grant your user access to serial devices:
+**دسترسی به پورت سریال | Serial permissions**
 
-```bash
+در توزیع‌هایی که از گروه dialout استفاده می‌کنند:
+
+~~~bash
 sudo usermod -aG dialout $USER
-```
+~~~
 
-Log out and log back in for the group change to take effect. The serial-device group can differ between Linux distributions.
+برای اعمال تغییر، یک‌بار خارج و دوباره وارد حساب کاربری شوید. نام گروه دسترسی ممکن است در توزیع‌های مختلف متفاوت باشد.
 
-## Installation
+On distributions using the dialout group, add your user with the command above, then log out and back in. The device group may differ across distributions.
+
+---
+
+## 📦 نصب | Installation
 
 ### Arduino IDE — ESP32
 
-1. Download the repository as a ZIP archive from GitHub.
-2. In Arduino IDE, select **Sketch → Include Library → Add .ZIP Library…**
-3. Choose the downloaded ZIP file.
-4. Restart Arduino IDE if the library does not appear immediately.
-5. Include the public header in your sketch:
+1. مخزن را به‌صورت ZIP از GitHub دریافت کنید.
+2. در Arduino IDE مسیر **Sketch → Include Library → Add .ZIP Library…** را انتخاب کنید.
+3. فایل ZIP دانلودشده را انتخاب کنید.
+4. اگر کتابخانه در فهرست ظاهر نشد، Arduino IDE را ببندید و دوباره اجرا کنید.
+5. در برنامه خود هدر عمومی را اضافه کنید:
 
-```cpp
+~~~cpp
 #include <ChaparLink.h>
-```
+~~~
 
-The public entry point is `src/ChaparLink.h`.
+فایل ورودی عمومی کتابخانه در مسیر src/ChaparLink.h قرار دارد. در نصب دستی، پوشه کتابخانه باید مستقیماً در مسیر libraries مربوط به Sketchbook قرار بگیرد و فایل library.properties باید در ریشه پوشه ChaparLink باشد.
 
-Alternatively, clone the repository and copy the library folder into your Arduino sketchbook's `libraries` directory. Ensure that `library.properties` is directly inside the `ChaparLink` folder.
+**Arduino IDE installation:**
 
-### Python on Linux
+1. Download the repository as a ZIP archive.
+2. Select **Sketch → Include Library → Add .ZIP Library…**
+3. Choose the downloaded archive.
+4. Restart the IDE if the library does not appear.
+5. Include the public header:
 
-Install the serial dependency:
+~~~cpp
+#include <ChaparLink.h>
+~~~
 
-```bash
+The public entry point is src/ChaparLink.h. For a manual installation, place the library folder directly inside your Sketchbook's libraries directory. The library.properties file must be at the root of the ChaparLink folder.
+
+### Python — Linux
+
+ابتدا وابستگی ارتباط سریال را نصب کنید:
+
+~~~bash
 python3 -m pip install pyserial
-```
+~~~
 
-Clone the repository:
+سپس مخزن را دریافت کنید:
 
-```bash
+~~~bash
 git clone https://github.com/IRP-Team/ChaparLink.git
 cd ChaparLink
-```
+~~~
 
-The Python implementation is located in `python/chaparlink.py`. Add the `python` directory to your Python import path, or run your application from that directory.
+پیاده‌سازی Python در مسیر python/chaparlink.py قرار دارد. پوشه python را به مسیر import برنامه اضافه کنید یا برنامه را از همان پوشه اجرا کنید.
 
-For example:
+Install the serial dependency and clone the repository:
 
-```bash
-cd python
-python3 -c "from chaparlink import Chapar; print('ChaparLink import successful')"
-```
+~~~bash
+python3 -m pip install pyserial
+git clone https://github.com/IRP-Team/ChaparLink.git
+cd ChaparLink/python
+~~~
 
-## Quick start
+The Python implementation is located at python/chaparlink.py. Run your application from that directory or add it to your Python import path.
 
-The following example shows a basic two-way connection. The ESP32 periodically sends a temperature value, receives an LED command, and exposes its uptime as a remote request.
+---
 
-### ESP32 (C++)
+## 🚀 شروع سریع | Quick start
 
-```cpp
+مثال زیر یک ارتباط دوطرفه ساده را نشان می‌دهد: ESP32 مقدار دما را ارسال می‌کند، فرمان LED را دریافت می‌کند و زمان روشن‌بودن خود را به‌صورت یک تابع راه دور ارائه می‌دهد.
+
+The following example demonstrates two-way communication: the ESP32 periodically sends a temperature value, receives an LED command, and exposes its uptime as a remotely callable function.
+
+### ESP32 — C++
+
+~~~cpp
 #include <ChaparLink.h>
 
 Chapar uart;
 
 void setup() {
   Serial.begin(115200);
-
   pinMode(2, OUTPUT);
 
-  // Arguments: RX pin, TX pin, baud rate
+  // ترتیب آرگومان‌ها: RX، TX، Baud rate
+  // Argument order: RX pin, TX pin, baud rate
   if (!uart.begin(16, 17, 115200)) {
     Serial.println("UART initialization failed");
     return;
   }
 
-  // Receive a named value from the host.
+  // دریافت فرمان LED از میزبان | Receive an LED command
   uart.on("led", [](const Value& value) {
     digitalWrite(2, value.toBool() ? HIGH : LOW);
   });
 
-  // Expose a function that the host can call remotely.
+  // ارائه تابع uptime به دستگاه مقابل | Expose a remote function
   uart.answer("uptime", [](const Value&) -> Data {
     return millis() / 1000;
   });
 
-  // Send a temperature value every second.
+  // ارسال دما در هر ثانیه | Send temperature every second
   uart.every(1000, [] {
     uart.send("temperature", 23.5);
   });
@@ -208,16 +289,19 @@ void setup() {
 }
 
 void loop() {
-  // Process incoming frames, heartbeat messages, and scheduled tasks.
+  // پردازش پیام‌ها، heartbeat و وظایف زمان‌بندی‌شده
+  // Process messages, heartbeat, and scheduled tasks
   uart.update();
 }
-```
+~~~
 
-### Linux host (Python)
+### Linux Host — Python
 
-Save this as `host.py` in the `python` directory. Replace `/dev/ttyUSB0` with the serial device used by your system.
+فایل زیر را با نام host.py در پوشه python ذخیره کنید. نام پورت را متناسب با سیستم خود تغییر دهید.
 
-```python
+Save this as host.py in the python directory. Change the serial device path to match your system.
+
+~~~python
 from chaparlink import Chapar
 import time
 
@@ -227,10 +311,6 @@ uart = Chapar("/dev/ttyUSB0", speed=115200)
 def handle_temperature(value):
     print(f"Temperature: {value}")
 
-@uart.on("led")
-def handle_led(value):
-    print(f"LED command: {value}")
-
 @uart.answer("host_name")
 def get_host_name(_argument):
     return "Linux host"
@@ -238,11 +318,11 @@ def get_host_name(_argument):
 try:
     uart.start_background()
 
-    # Send a command to the ESP32.
+    # ارسال فرمان به ESP32 | Send a command to the ESP32
     uart.send("led", True)
 
-    # Request a value from a function registered on the ESP32.
-    # The result is None if no response arrives before the timeout.
+    # درخواست مقدار از تابع ثبت‌شده روی ESP32
+    # Request a value from the function registered on the ESP32
     uptime = uart.ask("uptime", True, timeout=1.0)
     print("ESP32 uptime:", uptime)
 
@@ -253,113 +333,174 @@ except KeyboardInterrupt:
     pass
 finally:
     uart.close()
-```
+~~~
 
-The Python API uses decorator-style registration for handlers and answer functions. You can also register callbacks by passing the function directly.
+در Python می‌توانید Handlerها و توابع پاسخ را با Decorator یا با ارسال مستقیم تابع ثبت کنید.
 
-## API overview
+In Python, handlers and answer functions can be registered using decorators or by passing a function directly.
 
-The table below summarizes the principal methods. Refer to the public headers and Python source for exact signatures and overloads.
+---
 
-| Capability | C++ | Python |
+## 🧭 مرجع API | API reference
+
+نام متدها در دو پیاده‌سازی تا حد امکان مشابه نگه داشته شده‌اند؛ بااین‌حال امضا و نوع آرگومان‌ها ممکن است متفاوت باشد. برای جزئیات دقیق به فایل‌های هدر C++ و سورس Python مراجعه کنید.
+
+The APIs follow similar naming conventions across languages, but signatures and argument types may differ. Refer to the C++ headers and Python source for exact definitions.
+
+| عملکرد / Capability | C++ | Python |
 |---|---|---|
-| Initialize UART | `begin(...)` | `Chapar(port, speed=...)` |
-| Process communication | `update()`, `run()` | `update()`, `run()` |
-| Background processing | `startBackground()`, `stopBackground()` | `start_background()`, `stop_background()` |
-| Send a named value | `send(name, data)` | `send(name, value)` |
-| Send with acknowledgement | `sendSafe(name, data)` | `send_safe(name, value)` |
-| Send a numeric list | `sendList(name, items, count)` | `send(name, list_value)` |
-| Send large data | `sendBig(name, data, size)` | `send_big(name, data)` |
-| Receive a named value | `on(name, handler)` | `on(name, handler)` |
-| Receive any named value | `onAny(handler)` | `on_any(handler)` |
-| Receive large data | `onBig(name, handler)` | `on_big(name, handler)` |
-| Read the latest value | `get(name)` | `get(name)` |
-| Register a remote function | `answer(name, function)` | `answer(name, function)` |
-| Call a remote function | `ask(name, argument, timeout)` | `ask(name, argument, timeout)` |
-| Schedule a periodic task | `every(milliseconds, function)` | `every(seconds, function)` |
-| Connection state | `isConnected()` | `is_connected()` |
-| Connection callbacks | `onConnect()`, `onDisconnect()` | `on_connect()`, `on_disconnect()` |
-| Traffic callback | `onTraffic(handler)` | `on_traffic(handler)` |
-| Raw line I/O | `writeLine()`, `readLine()` | Use the underlying serial interface |
+| راه‌اندازی / Initialize | begin(...) | Chapar(port, speed=...) |
+| پردازش / Process | update(), run() | update(), run() |
+| اجرای پس‌زمینه / Background | startBackground(), stopBackground() | start_background(), stop_background() |
+| ارسال مقدار / Send | send(name, data) | send(name, value) |
+| ارسال با تأیید / Acknowledged send | sendSafe(name, data) | send_safe(name, value) |
+| ارسال لیست / Send list | sendList(name, items, count) | send(name, list_value) |
+| ارسال داده حجیم / Large data | sendBig(name, data, size) | send_big(name, data) |
+| دریافت پیام / Receive | on(name, handler) | on(name, handler) |
+| دریافت همه پیام‌ها / Receive any | onAny(handler) | on_any(handler) |
+| دریافت داده حجیم / Receive large data | onBig(name, handler) | on_big(name, handler) |
+| آخرین مقدار / Latest value | get(name) | get(name) |
+| ثبت تابع پاسخ / Register answer | answer(name, function) | answer(name, function) |
+| درخواست راه دور / Remote request | ask(name, argument, timeout) | ask(name, argument, timeout) |
+| اجرای دوره‌ای / Periodic task | every(milliseconds, function) | every(seconds, function) |
+| وضعیت اتصال / Connection state | isConnected() | is_connected() |
+| رویدادهای اتصال / Connection events | onConnect(), onDisconnect() | on_connect(), on_disconnect() |
+| مشاهده ترافیک / Traffic callback | onTraffic(handler) | on_traffic(handler) |
+| ارتباط خطی خام / Raw line I/O | writeLine(), readLine() | رابط سریال زیرین / Underlying serial interface |
 
-### Data types
+### انواع داده | Data types
 
-ChaparLink supports the following value categories:
+- Boolean — مقدار درست یا نادرست
+- Integer — عدد صحیح
+- Float — عدد اعشاری
+- String — رشته متنی
+- Bytes — آرایه بایت
+- Numeric lists — فهرست اعداد صحیح یا اعشاری
 
-- Boolean
-- Integer
-- Floating-point number
-- String
-- Byte array
-- Numeric lists (integer or floating-point)
+C++ از کلاس‌های Data و Value برای نمایش داده استفاده می‌کند. در Python، مقادیر بومی این زبان توسط کتابخانه تبدیل می‌شوند.
 
-In C++, values are represented through `Data` and `Value`. In Python, native Python values are converted by the library.
+The C++ implementation uses Data and Value. The Python implementation converts native Python values.
 
-### Reliable messages
+### ارسال تأییدشونده | Reliable transmission
 
-Use `sendSafe()` in C++ or `send_safe()` in Python when the sender needs an acknowledgement from the receiving endpoint. A successful return indicates that the protocol acknowledgement was received; it does not guarantee that the receiving application completed its own operation.
+در C++ از sendSafe() و در Python از send_safe() استفاده کنید. موفقیت این توابع به معنی دریافت ACK در سطح پروتکل است؛ نه لزوماً اجرای موفق عملیات در برنامه مقصد.
 
-### Large-data transfer
+Use sendSafe() in C++ or send_safe() in Python when an acknowledgement is required. A successful return indicates protocol-level acknowledgement, not necessarily successful execution of the receiving application's logic.
 
-Use `sendBig()` / `send_big()` to transmit larger payloads in chunks. Register a matching `onBig()` / `on_big()` handler on the receiver.
+### انتقال داده حجیم | Large-payload transfer
 
-On the C++ implementation, the default maximum reassembled payload size is **32 KiB** and can be changed with `maxBigSize(bytes)`. Data exceeding the configured limit is not accepted. The Python implementation has its own configurable `max_big_size` limit, which defaults to **10 MiB**.
+برای انتقال داده‌های بزرگ از sendBig() یا send_big() استفاده کنید و در سمت گیرنده Handler متناظر onBig() یا on_big() را ثبت کنید.
 
-## Main-loop and background operation
+Use sendBig() or send_big() to transfer larger payloads in chunks. Register the matching onBig() or on_big() handler on the receiving endpoint.
 
-ChaparLink needs its communication-processing routine to run regularly:
+- سقف پیش‌فرض بازسازی داده در C++ برابر **32 KiB** است و با maxBigSize(bytes) قابل تغییر است.
+- سقف پیش‌فرض Python برابر **10 MiB** است و از طریق ویژگی max_big_size قابل تنظیم است.
 
-- In an Arduino sketch, call `uart.update()` from `loop()`.
-- On Linux, call `update()` regularly or use `start_background()`.
-- In C++, `startBackground()` starts the library's background task/thread; stop it with `stopBackground()`.
+- The default C++ reassembly limit is **32 KiB**, configurable with maxBigSize(bytes).
+- The Python default is **10 MiB**, configurable through max_big_size.
 
-Avoid long blocking delays in a manually managed loop. If the update routine is not serviced regularly, incoming messages and connection-state detection may be delayed.
+---
 
-When callbacks execute in a background context, protect application data that is shared with other tasks or threads. Do not assume that callback code is automatically synchronized with the rest of your application.
+## ⚙️ حلقه اصلی و اجرای پس‌زمینه | Main loop and background operation
 
-## Payload limits
+پردازش ارتباط باید به‌طور منظم اجرا شود:
 
-| Item | Limit |
+- در Arduino، متد uart.update() را در loop() فراخوانی کنید.
+- در Linux، متد update() را مرتب اجرا کنید یا از start_background() استفاده کنید.
+- در C++، برای اجرای پس‌زمینه از startBackground() و برای توقف آن از stopBackground() استفاده کنید.
+
+Communication processing must be serviced regularly:
+
+- In Arduino, call uart.update() from loop().
+- On Linux, call update() regularly or use start_background().
+- In C++, use startBackground() and stopBackground() to manage background processing.
+
+از تأخیرهای طولانی و عملیات مسدودکننده در حلقه‌ای که update() را اجرا می‌کند پرهیز کنید. اگر Callbackها در Task یا Thread پس‌زمینه اجرا می‌شوند، از داده‌های مشترک میان Threadها به‌درستی محافظت کنید.
+
+Avoid long blocking delays in a manually serviced loop. If callbacks run in a background task or thread, protect data shared with other tasks or threads.
+
+---
+
+## 📏 محدودیت‌ها | Payload limits
+
+| مورد / Item | مقدار / Limit |
 |---|---:|
-| Message name | 1–32 bytes |
-| Regular protocol payload | Up to 512 bytes |
-| C++ reassembled large payload | 32 KiB by default |
-| Python reassembled large payload | 10 MiB by default |
+| طول نام پیام / Message name | 1–32 bytes |
+| Payload معمولی / Regular protocol payload | حداکثر / Up to 512 bytes |
+| بازسازی داده حجیم در C++ / C++ reassembly | 32 KiB پیش‌فرض / default |
+| بازسازی داده حجیم در Python / Python reassembly | 10 MiB پیش‌فرض / default |
 
-The effective application payload can be smaller than the protocol-frame limit because message names and protocol metadata also occupy space.
+به‌دلیل وجود نام پیام و سربار پروتکل، ظرفیت واقعی داده کاربردی می‌تواند کمتر از حداکثر اندازه Payload باشد.
 
-## Troubleshooting
+The effective application data size may be smaller than the protocol payload limit because message names and protocol metadata also consume space.
 
-**The library does not appear in Arduino IDE's Include Library menu**
+---
 
-- Confirm that the ZIP was installed through **Sketch → Include Library → Add .ZIP Library…**
-- Check that the installed folder contains `library.properties` at its top level.
-- Confirm that the selected board is an ESP32 board. The library metadata currently declares `architectures=esp32`.
-- Restart Arduino IDE and check the library list again.
+## 🛠️ عیب‌یابی | Troubleshooting
 
-**The sketch cannot find `ChaparLink.h`**
+<details>
+<summary><strong>کتابخانه در Include Library نمایش داده نمی‌شود | Library does not appear in Include Library</strong></summary>
 
-- Verify that the library is installed in the active sketchbook's `libraries` directory.
-- Check that the folder is not nested inside an extra directory.
-- Confirm that the public header exists at `src/ChaparLink.h`.
+- نصب ZIP را از مسیر **Sketch → Include Library → Add .ZIP Library…** انجام دهید.
+- مطمئن شوید فایل library.properties مستقیماً در ریشه پوشه کتابخانه قرار دارد.
+- برد انتخاب‌شده باید ESP32 باشد؛ معماری اعلام‌شده در metadata برابر esp32 است.
+- Arduino IDE را مجدداً اجرا کنید.
 
-**The Linux application cannot open the serial port**
+- Install the ZIP through **Sketch → Include Library → Add .ZIP Library…**.
+- Ensure library.properties is at the library folder's root.
+- Select an ESP32 board; the metadata declares architectures=esp32.
+- Restart Arduino IDE.
 
-- Check the device name with `ls /dev/ttyUSB*`, `ls /dev/ttyACM*`, or the platform's UART device path.
-- Check user permissions and whether another process is using the port.
-- Verify that the selected UART is enabled and is not reserved by a console service.
+</details>
 
-**The devices do not communicate**
+<details>
+<summary><strong>هدر ChaparLink.h پیدا نمی‌شود | Cannot find ChaparLink.h</strong></summary>
 
-- Cross TX and RX, and connect GND.
-- Verify voltage levels and use the correct level converter where necessary.
-- Match baud rate and serial settings on both endpoints.
-- Confirm that both devices are running compatible ChaparLink implementations.
-- Make sure the update loop or background worker is running.
+- مسیر libraries مربوط به Sketchbook فعال را بررسی کنید.
+- از ایجاد پوشه تو در توی اضافی جلوگیری کنید.
+- وجود فایل src/ChaparLink.h را بررسی کنید.
 
-## Repository layout
+- Check the active Sketchbook's libraries directory.
+- Make sure the library is not nested inside an extra folder.
+- Verify that src/ChaparLink.h exists.
 
-```text
+</details>
+
+<details>
+<summary><strong>پورت سریال باز نمی‌شود | Cannot open serial port</strong></summary>
+
+- نام دستگاه را با دستورهایی مانند ls /dev/ttyUSB* یا ls /dev/ttyACM* بررسی کنید.
+- مجوزهای کاربر و اشغال نبودن پورت توسط برنامه دیگر را بررسی کنید.
+- مطمئن شوید UART فعال است و توسط کنسول سیستم اشغال نشده است.
+
+- Check the device path using commands such as ls /dev/ttyUSB* or ls /dev/ttyACM*.
+- Check user permissions and ensure no other process owns the port.
+- Verify that the UART is enabled and not reserved by a system console.
+
+</details>
+
+<details>
+<summary><strong>دو دستگاه با هم ارتباط برقرار نمی‌کنند | Devices cannot communicate</strong></summary>
+
+- TX و RX را به‌صورت ضربدری متصل کنید و GND مشترک داشته باشید.
+- سطح ولتاژ و نیاز به مبدل را بررسی کنید.
+- Baud rate و تنظیمات سریال دو سمت را یکسان کنید.
+- از سازگاری نسخه‌های پروتکل مطمئن شوید.
+- بررسی کنید حلقه update() یا پردازش پس‌زمینه فعال باشد.
+
+- Cross TX and RX and connect a common ground.
+- Verify voltage levels and any required level conversion.
+- Match baud rate and serial settings.
+- Ensure both endpoints use compatible protocol implementations.
+- Confirm that update() or background processing is running.
+
+</details>
+
+---
+
+## 📁 ساختار مخزن | Repository structure
+
+~~~text
 ChaparLink/
 ├── examples/
 │   └── esp32_arduino/
@@ -377,39 +518,65 @@ ChaparLink/
 ├── library.properties
 ├── LICENSE
 └── README.md
-```
+~~~
 
-## Running tests
+## 🧪 اجرای تست‌ها | Running tests
+
+از ریشه مخزن، تست‌های Python را اجرا کنید:
 
 Run the Python test suite from the repository root:
 
-```bash
+~~~bash
 python3 tests/test_chapar.py
-```
+~~~
 
-The native C++ build configuration is provided through `CMakeLists.txt`. Consult that file for the current build targets and dependencies.
+پیکربندی ساخت C++ بومی نیز در CMakeLists.txt قرار دارد. برای مشاهده Targetها و وابستگی‌های فعلی، همان فایل را بررسی کنید.
 
-## Limitations and security
-
-- ChaparLink provides serial communication, not encryption or authentication.
-- Do not treat an incoming message as trusted input. Validate values before using them to control hardware or perform privileged operations.
-- UART is a point-to-point electrical interface; longer distances and electrically noisy environments may require suitable transceivers and protection.
-- Reliable-send acknowledgement confirms protocol-level receipt, not application-level execution.
-- The raw line-I/O helpers are separate from the framed ChaparLink protocol. Do not interleave raw serial text with protocol frames on the same UART stream.
-
-## Contributing
-
-Bug reports, feature requests, and pull requests are welcome. When reporting an issue, include:
-
-- The board or host platform and operating-system version.
-- The Arduino-ESP32 core or Python version, as applicable.
-- The serial interface and baud rate.
-- A minimal code example and the complete error output.
-
-## License
-
-ChaparLink is distributed under the license included in this repository. See [LICENSE](LICENSE) for the full terms.
+The native C++ build configuration is provided in CMakeLists.txt. Refer to that file for the current targets and dependencies.
 
 ---
 
-**Repository:** https://github.com/IRP-Team/ChaparLink
+## 🔐 محدودیت‌ها و امنیت | Limitations and security
+
+- ChaparLink ارتباط سریال فراهم می‌کند و **رمزنگاری یا احراز هویت ندارد**.
+- پیام ورودی را قابل‌اعتماد فرض نکنید؛ پیش از کنترل سخت‌افزار یا اجرای عملیات حساس، داده‌ها را اعتبارسنجی کنید.
+- UART یک رابط الکتریکی نقطه‌به‌نقطه است. برای فاصله زیاد یا محیط پرنویز ممکن است به ترنسیور و حفاظت الکتریکی مناسب نیاز باشد.
+- ACK فقط دریافت پیام در سطح پروتکل را تأیید می‌کند، نه تکمیل عملیات برنامه مقصد را.
+- توابع ارتباط خام و پروتکل ChaparLink را هم‌زمان روی یک جریان سریال ترکیب نکنید.
+
+- ChaparLink provides serial communication; it does **not** provide encryption or authentication.
+- Treat incoming messages as untrusted input. Validate data before controlling hardware or performing sensitive operations.
+- UART is a point-to-point electrical interface. Long distances or noisy environments may require suitable transceivers and protection.
+- An ACK confirms protocol-level receipt, not completion of the remote application's operation.
+- Do not mix raw serial I/O with ChaparLink protocol frames on the same stream.
+
+---
+
+## 🤝 مشارکت | Contributing
+
+گزارش باگ، پیشنهاد قابلیت و Pull Request استقبال می‌شود. برای گزارش مشکل، لطفاً این اطلاعات را ارائه کنید:
+
+Bug reports, feature requests, and pull requests are welcome. When reporting an issue, please include:
+
+- مدل برد یا پلتفرم میزبان و نسخه سیستم‌عامل / Board or host platform and OS version
+- نسخه Arduino-ESP32 Core یا Python / Arduino-ESP32 core or Python version
+- رابط سریال و Baud rate / Serial interface and baud rate
+- نمونه کد حداقلی و متن کامل خطا / Minimal reproducer and complete error output
+
+## 📄 مجوز | License
+
+این پروژه تحت مجوز درج‌شده در فایل [LICENSE](LICENSE) منتشر شده است. پیش از استفاده یا توزیع مجدد، شرایط آن را مطالعه کنید.
+
+This project is distributed under the license included in the repository. Read [LICENSE](LICENSE) for the applicable terms before using or redistributing the project.
+
+---
+
+<div align="center">
+
+**ChaparLink — ساده‌سازی ارتباط میان دنیای Embedded و Linux**
+
+**Bridging embedded devices and Linux, one message at a time.**
+
+[GitHub Repository](https://github.com/IRP-Team/ChaparLink) · [Report an Issue](https://github.com/IRP-Team/ChaparLink/issues)
+
+</div>

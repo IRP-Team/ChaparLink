@@ -111,6 +111,24 @@ class Chapar {
   const char* lastError() const { return lastError_; }
   const Stats& statistics() const { return protocol_.stats(); }
 
+  // ---------- 2.0 names (preferred; the older ones above still work) ----------
+  bool sendConfirmed(const char* name, const Data& data) { return sendSafe(name, data); }
+  bool sendLarge(const char* name, const void* data, size_t size) { return sendBig(name, data, size); }
+  void onReceive(const char* name, ValueHandler h) { on(name, h); }
+  void onReceiveAny(AnyHandler h) { onAny(h); }
+  void onReceiveLarge(const char* name, BigHandler h) { onBig(name, h); }
+  void maxLargeSize(size_t bytes) { maxBigSize(bytes); }
+  Data lastReceived(const char* name) const { return get(name); }
+  void onRequest(const char* name, Answerer f) { answer(name, f); }
+  Data request(const char* name, const Data& argument = Data(true), uint32_t timeoutMs = 1000) {
+    return ask(name, argument, timeoutMs);
+  }
+  void poll() { update(); }
+  void runForever() { run(); }
+  bool start() { return startBackground(); }
+  void stop() { stopBackground(); }
+  void onLog(TrafficHandler h) { onTraffic(h); }
+
   // plain text without the protocol (GPS, modems). Don't mix with the above.
   void writeLine(const char* line) { driver_.println(line); }
   bool readLine(char* out, size_t size, uint32_t ms = 1000) { return driver_.readLine(out, size, ms); }

@@ -141,7 +141,7 @@ def cobs_decode(data):
 
 def _frame(kind, session, seq, mtype, payload=b""):
     if len(payload) > MAX_PAYLOAD:
-        raise ValueError("payload too long, use send_large()")
+        raise ValueError("payload too long, use send_large_data()")
     raw = bytes(bytearray([kind, session, seq, mtype])) + payload
     raw += struct.pack("<H", crc16(raw))
     return b"\0" + cobs_encode(raw) + b"\0"
@@ -200,10 +200,10 @@ def _named(name, value):
 class Chapar(object):
     """One UART link.
 
-    Send:     send, send_confirmed, send_large
-    Receive:  on_receive, on_receive_any, on_receive_large, last_received
-    Remote:   request, on_request
-    Loop:     poll, run_forever, or start / wait / stop
+    Send:     send_value, send_value_confirmed, send_large_data
+    Receive:  on_value_received, on_any_value_received, on_large_data_received, get_last_value
+    Remote:   request_from_peer, on_peer_request
+    Run:      listen_forever, or start_listening / wait_until_stopped / stop_listening
     """
 
     def __init__(self, port=None, speed=115200):
@@ -248,19 +248,19 @@ class Chapar(object):
         self._closed = False
 
     # ---------- send ----------
-    def send(self, name, value):
+    def send_value(self, name, value):
         """Send once, do not wait. True if it was written to the port."""
         payload = _named(name, value)
         self._trace(True, name, value)
         return self._write(_frame(DATA, 0, 0, VALUE, payload))
 
-    def send_confirmed(self, name, value, timeout=None, retries=3):
+    def send_value_confirmed(self, name, value, timeout=None, retries=3):
         """Send and wait until the other side confirms. True on success."""
         payload = _named(name, value)
         self._trace(True, name, value)
         return self._deliver(VALUE, payload, timeout, retries)
 
-    def send_large(self, name, data):
+    def send_large_data(self, name, data):
         """Send bytes of any size in confirmed pieces."""
         key = _key(name)
         data = bytes(data)
@@ -274,24 +274,24 @@ class Chapar(object):
         return True
 
     # ---------- receive ----------
-    def on_receive(self, name, function=None):
+    def on_value_received(self, name, function=None):
         return self._register(self._on_value, name, function)
 
-    def on_receive_large(self, name, function=None):
+    def on_large_data_received(self, name, function=None):
         return self._register(self._on_large, name, function)
 
-    def on_receive_any(self, function):
+    def on_any_value_received(self, function):
         self._any = function
         return function
 
-    def last_received(self, name, default=None):
+    def get_last_value(self, name, default=None):
         return self._latest.get(name, default)
 
     # ---------- remote functions ----------
-    def on_request(self, name, function=None):
+    def on_peer_request(self, name, function=None):
         return self._register(self._on_request, name, function)
 
-    def request(self, name, argument=True, timeout=1.0):
+    def request_from_peer(self, name, argument=True, timeout=1.0):
         """Ask the other side. Returns its reply, or None."""
         with self._confirm_lock:
             self._request_id = (self._request_id + 1) & 0xFF
@@ -304,9 +304,9 @@ class Chapar(object):
             finally:
                 self._reply_id = None
 
-    # ---------- loop ----------
-    def poll(self, wait=0.0):
-        """Read the port and run handlers. Call often (or use start())."""
+    # ---------- run ----------
+    def process_messages(self, wait=0.0):
+        """Read the port and run handlers once. Call often (or use start_listening())."""
         self._pump(wait)
         if not self._poll_lock.acquire(False):
             return  # called from a handler, or another thread is doing it
@@ -315,7 +315,7 @@ class Chapar(object):
             if now - self._beat >= 0.5:
                 self._beat = now
                 self._write(_frame(DATA, 0, 0, BEAT))
-            alive = self.is_connected()
+            alive = self.is_peer_connected()
             if alive != self._alive:
                 self._alive = alive
                 self._call(self._on_connect if alive else self._on_disconnect)
@@ -328,15 +328,15 @@ class Chapar(object):
         finally:
             self._poll_lock.release()
 
-    def run_forever(self):
+    def listen_forever(self):
         """Block here and handle everything. Ctrl+C to quit."""
         try:
             while not self._closed:
-                self.poll(0.01)
+                self.process_messages(0.01)
         except KeyboardInterrupt:
             pass
 
-    def start(self):
+    def start_listening(self):
         """Handle everything in a background thread."""
         self._stop.clear()
         if not (self._thread and self._thread.is_alive()):
@@ -345,43 +345,43 @@ class Chapar(object):
             self._thread.start()
         return self
 
-    def wait(self):
-        """Keep the program alive after start(), until stop() or Ctrl+C."""
+    def wait_until_stopped(self):
+        """Keep the program alive after start_listening(), until stop_listening() or Ctrl+C."""
         try:
             while self._thread and self._thread.is_alive():
                 self._thread.join(0.2)
         except KeyboardInterrupt:
             pass
 
-    def stop(self):
+    def stop_listening(self):
         self._stop.set()
         if self._thread and self._thread is not threading.current_thread():
             self._thread.join()
             self._thread = None
 
     # ---------- events ----------
-    def every(self, seconds, function):
+    def repeat_every(self, seconds, function):
         self._timers.append([seconds, _clock() + seconds, function])
 
-    def on_connect(self, function):
+    def on_peer_connected(self, function):
         self._on_connect = function
         return function
 
-    def on_disconnect(self, function):
+    def on_peer_disconnected(self, function):
         self._on_disconnect = function
         return function
 
-    def on_log(self, function):
+    def on_message_log(self, function):
         """function(outgoing, name, value) for every message."""
         self._log = function
         return function
 
-    def is_connected(self):
+    def is_peer_connected(self):
         return self._heard is not None and _clock() - self._heard < 2
 
     def close(self):
         self._closed = True
-        self.stop()
+        self.stop_listening()
         with self._read_lock, self._write_lock:
             self._drop()
 
@@ -393,43 +393,58 @@ class Chapar(object):
 
     # ---------- 1.x names (still work) ----------
     def send_safe(self, name, value):
-        return self.send_confirmed(name, value)
+        return self.send_value_confirmed(name, value)
 
     def send_big(self, name, data):
-        return self.send_large(name, data)
+        return self.send_large_data(name, data)
 
     def on(self, name, function=None):
-        return self.on_receive(name, function)
+        return self.on_value_received(name, function)
 
     def on_big(self, name, function=None):
-        return self.on_receive_large(name, function)
+        return self.on_large_data_received(name, function)
 
     def on_any(self, function):
-        return self.on_receive_any(function)
+        return self.on_any_value_received(function)
 
     def get(self, name, default=None):
-        return self.last_received(name, default)
+        return self.get_last_value(name, default)
 
     def ask(self, name, argument=True, timeout=1.0):
-        return self.request(name, argument, timeout)
+        return self.request_from_peer(name, argument, timeout)
 
     def answer(self, name, function=None):
-        return self.on_request(name, function)
+        return self.on_peer_request(name, function)
 
     def on_traffic(self, function):
-        return self.on_log(function)
+        return self.on_message_log(function)
 
     def update(self):
-        self.poll()
+        self.process_messages()
 
     def run(self):
-        self.run_forever()
+        self.listen_forever()
 
     def start_background(self):
-        self.start()
+        self.start_listening()
 
     def stop_background(self):
-        self.stop()
+        self.stop_listening()
+
+    def send(self, *args):
+        return self.send_value(*args)
+
+    def every(self, *args):
+        return self.repeat_every(*args)
+
+    def on_connect(self, *args):
+        return self.on_peer_connected(*args)
+
+    def on_disconnect(self, *args):
+        return self.on_peer_disconnected(*args)
+
+    def is_connected(self, *args):
+        return self.is_peer_connected(*args)
 
     # ---------- internal ----------
     @staticmethod
@@ -453,7 +468,7 @@ class Chapar(object):
     def _background(self):
         while not self._stop.is_set():
             try:
-                self.poll(0.01)
+                self.process_messages(0.01)
             except Exception:
                 traceback.print_exc()
                 self._stop.wait(0.1)
@@ -624,11 +639,11 @@ def _monitor():
     import sys
     link = Chapar(sys.argv[1] if len(sys.argv) > 1 else None,
                   int(sys.argv[2]) if len(sys.argv) > 2 else 115200)
-    link.on_receive_any(lambda name, value: print("<", name, repr(value)))
-    link.on_connect(lambda: print("[connected]"))
-    link.on_disconnect(lambda: print("[disconnected]"))
+    link.on_any_value_received(lambda name, value: print("<", name, repr(value)))
+    link.on_peer_connected(lambda: print("[connected]"))
+    link.on_peer_disconnected(lambda: print("[disconnected]"))
     print("[%s] type: name value" % link.port)
-    link.start()
+    link.start_listening()
     try:
         for line in iter(sys.stdin.readline, ""):
             name, _, text = line.strip().partition(" ")
@@ -638,7 +653,7 @@ def _monitor():
                 except (ValueError, SyntaxError):
                     value = text
                 try:
-                    link.send(name, value)
+                    link.send_value(name, value)
                 except (TypeError, ValueError) as error:
                     print(error)
     except KeyboardInterrupt:

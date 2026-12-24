@@ -193,10 +193,16 @@ def _pack(value):
 
 def _unpack(kind, data):
     if kind == BOOL:
-        return data != b"\0"
+        if len(data) != 1 or data[0] not in (0, 1):
+            raise ValueError("invalid Boolean payload")
+        return bool(data[0])
     if kind == INT:
+        if len(data) != 8:
+            raise ValueError("invalid integer payload length")
         return struct.unpack("<q", data)[0]
     if kind == FLOAT:
+        if len(data) != 8:
+            raise ValueError("invalid float payload length")
         return struct.unpack("<d", data)[0]
     if kind == STRING:
         return data.decode(errors="replace")
@@ -208,7 +214,6 @@ def _unpack(kind, data):
         raise ValueError("invalid numeric-list payload length")
     code = {INT_LIST: "q", FLOAT_LIST: "d"}[kind]
     return list(struct.unpack("<%d%s" % (len(data) // 8, code), data))
-
 
 def _locked(method):
     @functools.wraps(method)

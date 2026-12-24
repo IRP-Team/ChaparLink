@@ -4,134 +4,206 @@
 
 # 📮 ChaparLink · چاپار
 
-**ارسال داده‌ی نام‌دار و نوع‌دار روی UART، بدون درگیر شدن با بایت‌ها**
+**ارسال پیام‌های نام‌دار و نوع‌دار روی UART، بدون پردازش دستی بایت‌ها**
 
-![Version](https://img.shields.io/badge/version-1.1.0-blue) ![Arduino](https://img.shields.io/badge/Arduino-AVR%20%7C%20ESP32-00979D) ![Linux](https://img.shields.io/badge/Linux-Raspberry%20Pi%20%7C%20Jetson-orange) ![License](https://img.shields.io/badge/license-MIT-green)
+[![Version](https://img.shields.io/badge/version-1.1.0-blue)](https://github.com/IRP-Team/ChaparLink)
+[![Arduino](https://img.shields.io/badge/Arduino-ESP32%20%7C%20Lite-00979D)](https://github.com/IRP-Team/ChaparLink)
+[![Linux](https://img.shields.io/badge/Linux-C%2B%2B%20%7C%20Python-orange)](https://github.com/IRP-Team/ChaparLink)
+[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-[English](README.md) · **فارسی**
+[English](README.md) · **فارسی** · [راهنمای فنی کامل](docs/GETTING_STARTED.md)
 
 </div>
 
 ---
 
-ChaparLink میکروکنترلرها و رایانه‌های لینوکسی را با سیم سریال به هم وصل می‌کند. هر پیام قاب‌بندی (COBS) و بررسی (CRC16) می‌شود و می‌تواند تأیید دریافت داشته باشد. «چاپار» پیک ایران باستان بود.
+ChaparLink میکروکنترلرها و رایانه‌های لینوکسی را از طریق UART به یکدیگر متصل می‌کند. برنامه‌ها به‌جای پردازش دستی جریان بایت، مقادیر نام‌داری مانند `temperature` یا `motor_rpm` را ارسال و دریافت می‌کنند.
+
+پیاده‌سازی‌های C++ و Python از پروتکل مشترکی با **قاب‌بندی COBS**، **CRC16**، پیام‌های Heartbeat و تأیید دریافت اختیاری همراه با تلاش مجدد استفاده می‌کنند.
+
+> **امنیت:** ChaparLink رمزنگاری یا احراز هویت دستگاه مقابل را فراهم نمی‌کند. CRC16 فقط خرابی تصادفی داده در مسیر انتقال را تشخیص می‌دهد و قابلیت امنیتی رمزنگاری‌شده نیست.
 
 ## ✨ قابلیت‌ها
 
-- **ارسال با یک خط:** `uart.send("temp", 23.5)`
-- **نوع همراه داده می‌رود:** bool، int، float، متن، لیست و بایت
-- **مطمئن:** CRC، تأیید دریافت، تلاش مجدد، حذف تکراری و وضعیت اتصال
-- **یک پروتکل** در C++ و پایتون
+- ارسال پیام‌های نام‌دار و نوع‌دار: Boolean، عدد صحیح، اعشاری، رشته، بایت و لیست عددی
+- دریافت رویدادمحور با Callback و دسترسی به آخرین مقدار
+- تأیید دریافت در سطح پروتکل و تلاش مجدد با `sendSafe` / `send_safe`
+- قطعه‌بندی و بازسازی داده حجیم در نسخه کامل C++ و Python
+- درخواست و پاسخ با `ask` / `answer` در پیاده‌سازی‌های کامل
+- تشخیص اتصال بر اساس Heartbeat
+- پردازش دستی یا اجرای پس‌زمینه در Task/Thread
+- نسخه کم‌حافظه Arduino برای بردهای غیر ESP32
+
+## 🧭 پیاده‌سازی‌ها
+
+| هدف | پیاده‌سازی | امکانات |
+|---|---|---|
+| ESP32 با Arduino | نسخه کامل C++ | API کامل |
+| Linux با C++ | نسخه کامل C++ | API کامل |
+| Linux با Python | Python 3 | API کامل Python |
+| Arduino غیر ESP32 | ChaparLite | API محدود؛ جزئیات در راهنما |
+
+هدر ورودی Arduino در زمان کامپایل پیاده‌سازی مناسب را انتخاب می‌کند. مقدار `architectures=*` در metadata کتابخانه فقط به معنی قابل‌شناسایی بودن بسته برای معماری‌های مختلف Arduino است؛ نه یکسان بودن امکانات تمام بردها.
+
+### وضعیت اعتبارسنجی
+
+- `tests/test_chapar.py`: آزمون ارتباط Python و C++ روی پورت‌های مجازی Linux (PTY).
+- `tests/test_lite.py`: آزمون پروتکل Lite با Arduino Stream ساختگی در محیط میزبان.
+- این تست‌ها معادل اعتبارسنجی الکتریکی یا آزمون روی برد واقعی نیستند.
+- پروژه وضعیت کامپایل با ESP32 Arduino Core نسخه 2.0.9 را گزارش کرده است. سایر ترکیب‌های برد و Core را تا زمان آزمون با ابزار واقعی، تأییدنشده در نظر بگیرید.
 
 ## 📦 نصب
 
 ### Arduino IDE
-از GitHub گزینه‌ی **Code → Download ZIP** و سپس در Arduino IDE گزینه‌ی **Sketch → Include Library → Add .ZIP Library**.
 
-### Linux
+1. در GitHub از مسیر **Code → Download ZIP** فایل ZIP مخزن را دریافت کنید.
+2. در Arduino IDE مسیر **Sketch → Include Library → Add .ZIP Library…** را انتخاب کنید.
+3. فایل ZIP را انتخاب و در برنامه از هدر زیر استفاده کنید:
+
+```cpp
+#include <ChaparLink.h>
+```
+
+اگر کتابخانه در **Include Library** دیده نمی‌شود، مسیر Sketchbook فعال را بررسی کنید و مطمئن شوید فایل `library.properties` مستقیماً در `libraries/ChaparLink/` قرار دارد. راهنمای [نصب و عیب‌یابی](docs/GETTING_STARTED.md#31-arduino-ide) را ببینید.
+
+### Python
+
 ```bash
-# Python only
-pip install "git+https://github.com/IRP-team/ChaparLink.git#subdirectory=python"
-
-# C++ and Python (Raspberry Pi, Jetson, Debian, Ubuntu)
-curl -fsSL https://raw.githubusercontent.com/IRP-team/ChaparLink/main/install.sh | sh
+python3 -m pip install "git+https://github.com/IRP-Team/ChaparLink.git#subdirectory=python"
 ```
 
-در نسخه‌های جدید Raspberry Pi OS دستور `pip` را داخل virtualenv اجرا کنید. اسکریپت نصب آن را در `~/.chaparlink` می‌سازد.
+### نصب‌کننده Linux برای C++ و Python
 
-### CMake
-```cmake
-find_package(ChaparLink REQUIRED)
-target_link_libraries(my_app chaparlink)
+برای سیستم‌های مبتنی بر Debian مانند Raspberry Pi OS و Ubuntuهای مورد استفاده در Jetson:
+
+```bash
+git clone https://github.com/IRP-Team/ChaparLink.git
+cd ChaparLink
+sh install.sh
 ```
+
+این اسکریپت از `apt-get` و `sudo` استفاده می‌کند، کتابخانه C++ را نصب می‌کند و محیط مجازی Python را در `~/.chaparlink` می‌سازد. پیش از اجرا، [راهنمای کامل](docs/GETTING_STARTED.md) را مطالعه کنید.
 
 ## 🚀 شروع سریع
 
-### Arduino
+### ESP32 با Arduino — نسخه کامل
+
 ```cpp
 #include <ChaparLink.h>
 
-Chapar uart(Serial);              // any board. ESP32: Chapar uart;
+Chapar uart;
 
 void setup() {
-  uart.begin(115200);             // ESP32: uart.begin(16, 17);  (RX, TX)
-  uart.on("led", [](const chapar::Value& v) { digitalWrite(LED_BUILTIN, v.toBool()); });
-  pinMode(LED_BUILTIN, OUTPUT);
+  Serial.begin(115200); // پورت اختیاری برای گزارش خطا
+  pinMode(2, OUTPUT);
+
+  uart.begin(16, 17, 115200); // RX, TX, baud
+
+  uart.on("led", [](const chapar::Value& value) {
+    digitalWrite(2, value.toBool() ? HIGH : LOW);
+  });
+
+  uart.every(1000, [] {
+    uart.send("temperature", 24.7);
+  });
 }
 
 void loop() {
   uart.update();
-  static unsigned long last = 0;
-  if (millis() - last >= 1000) {
-    last = millis();
-    uart.send("temp", 23.5);
-  }
 }
 ```
 
-### Python
+### Arduino غیر ESP32 — نسخه Lite
+
+```cpp
+#include <ChaparLink.h>
+
+Chapar uart(Serial);
+
+void setup() {
+  Serial.begin(115200);
+  uart.begin(115200);
+  uart.on("led", [](const chapar::Value& value) {
+    digitalWrite(LED_BUILTIN, value.toBool());
+  });
+}
+
+void loop() {
+  uart.update();
+}
+```
+
+### Python — Linux
+
 ```python
 from chaparlink import Chapar
 
-uart = Chapar("/dev/serial0")     # Jetson: /dev/ttyTHS1
-uart.on("temp", lambda v: print("temp =", v))
-uart.every(2, lambda: uart.send("led", True))
-uart.run()
+uart = Chapar("/dev/serial0", speed=115200)
+uart.on("temperature", lambda value: print("temperature:", value))
+uart.every(1.0, lambda: uart.send("led", True))  # واحد زمان در Python ثانیه است
+try:
+    uart.run()
+finally:
+    uart.close()
 ```
 
-## 🔌 سیم‌کشی
+مثال‌های کامل‌تر، امضای API، سیم‌کشی، محدودیت پلتفرم‌ها و عیب‌یابی در **[راهنمای فنی دوزبانه](docs/GETTING_STARTED.md)** قرار دارند.
 
-| A | B |
+## 🔌 سیم‌کشی UART
+
+| دستگاه A | دستگاه B |
 |---|---|
 | TX | RX |
 | RX | TX |
 | GND | GND |
 
-> ⚠️ **بردهای Uno، Nano و Mega پنج‌ولتی‌اند.** بین TX آن‌ها و RX برد ESP32، رزبری‌پای یا جتسون مبدل سطح یا مقسم ولتاژ بگذارید. برای RS-232 مبدل لازم است.
+تنظیمات سریال دو سمت باید یکسان باشد؛ مقدار پیشنهادی **115200 و 8N1** است. UART پایه‌های GPIO در ESP32، Raspberry Pi و Jetson از منطق 3.3V استفاده می‌کند. TX بردهای 5V را مستقیماً به ورودی 3.3V وصل نکنید. برای RS-232 از ترنسیور استفاده کنید.
 
-- **رزبری‌پای:** `sudo raspi-config` ← Serial Port ← کنسول **خیر**، سخت‌افزار **بله**
-- **جتسون:** `sudo systemctl disable --now nvgetty`
-- **دسترسی:** `sudo usermod -aG dialout $USER` و ورود دوباره
+## 📏 محدودیت‌های مهم
 
-## 🧩 دستورها
+| محدودیت | مقدار |
+|---|---:|
+| طول نام پیام | 1 تا 32 بایت |
+| payload پیام در ESP32 / Linux | 512 بایت |
+| payload پیام در Arduino غیر ESP32 | 256 بایت |
+| payload پیام در AVR | 64 بایت |
+| تعداد پیش‌فرض Handler در Lite | 6 |
+| سقف بازسازی داده حجیم در C++ | 32 KiB پیش‌فرض |
+| سقف بازسازی داده حجیم در Python | 10 MiB پیش‌فرض |
 
-| کار | C++ | پایتون | برد کوچک |
-|---|---|---|:---:|
-| ارسال | `send` | `send` | ✅ |
-| ارسال با تأیید | `sendSafe` | `send_safe` | ✅ |
-| دریافت | `on`, `onAny` | `on`, `on_any` | ✅ |
-| اتصال | `isConnected` | `is_connected` | ✅ |
-| لیست | `sendList` | `send` | فقط دریافت |
-| داده‌ی بزرگ | `sendBig`, `onBig` | `send_big`, `on_big` | – |
-| پرسش و پاسخ | `ask`, `answer` | `ask`, `answer` | – |
-| آخرین مقدار، زمان‌بندی | `get`, `every` | `get`, `every` | – |
-| اجرای پس‌زمینه | `startBackground` | `start_background` | – |
+payload پیام شامل طول نام، نام، شناسه نوع و مقدار است؛ بنابراین تمام ظرفیت برای داده کاربردی در دسترس نیست. نسخه Lite امکانات داده حجیم، درخواست/پاسخ، زمان‌بندی و اجرای پس‌زمینه را ارائه نمی‌کند. تفاوت API و محدودیت Callbackها در راهنمای فنی توضیح داده شده است.
 
-## 🖥️ پلتفرم‌ها
+## 🧪 تست‌ها
 
-| پلتفرم | وضعیت |
-|---|---|
-| Uno، Mega، Leonardo | کامپایل می‌شود (نسخه‌ی کوچک) |
-| ESP32 (هسته‌ی 2.0.9) | کامپایل می‌شود (همه‌ی امکانات) |
-| SAMD، RP2040، ESP8266، STM32 و بقیه | نسخه‌ی کوچک، **هنوز بررسی نشده** |
-| لینوکس، C++ و پایتون | روی پورت مجازی تست شده |
-
-هنوز روی سخت‌افزار واقعی تست نشده است.
-
-## 📏 محدودیت‌ها
-
-- اندازه‌ی پیام همراه نام: 512 بایت (ESP32 و لینوکس)، 256 (بردهای 32 بیتی دیگر)، **64 روی AVR**. به بردهای کوچک فقط پیام کوتاه بفرستید.
-- بردهای کوچک: عدد 32 بیتی و حداکثر 6 تابع `on`.
-- داخل تابع دریافت از `sendSafe`، `ask` و `sendBig` استفاده نکنید.
-- رمزنگاری ندارد.
-
-## 🧪 تست
+در Linux و با نصب Python، بسته `pyserial` و `g++`:
 
 ```bash
+python3 -m pip install pyserial
 python3 tests/test_chapar.py
 python3 tests/test_lite.py
 ```
 
-MIT © IRP Team · shantiya amiri
+این آزمون‌ها از پورت مجازی و Stream ساختگی استفاده می‌کنند و تأییدیه سخت‌افزار واقعی محسوب نمی‌شوند.
+
+## 📚 مستندات
+
+- [راهنمای فنی کامل — فارسی و انگلیسی](docs/GETTING_STARTED.md)
+- [English README](README.md)
+- [مثال‌ها](examples/)
+- [مجوز](LICENSE)
+
+## 🤝 مشارکت
+
+گزارش باگ و Pull Request پذیرفته می‌شود. لطفاً مدل برد/میزبان، نسخه Arduino Core یا Python، پورت سریال، Baud rate، کد حداقلی و متن کامل خطا را ضمیمه کنید.
+
+## 📄 مجوز
+
+MIT — جزئیات در فایل [LICENSE](LICENSE) قرار دارد.
+
+<div align="center">
+
+**ChaparLink — پیوندی میان دنیای سیستم‌های تعبیه‌شده و Linux**
+
+</div>
 
 </div>

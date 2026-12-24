@@ -9,6 +9,9 @@ import traceback
 import serial
 
 DATA, RELIABLE, ACK = 0, 1, 2
+__version__ = "2.0.0"
+__all__ = ["Chapar"]
+
 MAX_PAYLOAD = 512
 
 
@@ -69,8 +72,7 @@ class _Protocol:
     def _write(self, data):
         try:
             if self.ser.is_open:
-                self.ser.write(data)
-                return True
+                return self.ser.write(data) == len(data)
         except serial.SerialTimeoutException:
             pass
         except (serial.SerialException, OSError):

@@ -2,7 +2,13 @@
 #include <stddef.h>
 #include <stdint.h>
 #ifndef CHAPAR_MAX_PAYLOAD
-#define CHAPAR_MAX_PAYLOAD 512   // must be the same or larger on the receiver
+#if defined(__AVR__)
+#define CHAPAR_MAX_PAYLOAD 64    // Uno, Nano: only 2 KB of RAM
+#elif defined(ARDUINO) && !defined(ARDUINO_ARCH_ESP32)
+#define CHAPAR_MAX_PAYLOAD 256
+#else
+#define CHAPAR_MAX_PAYLOAD 512
+#endif
 #endif
 namespace chapar {
 enum class Parity { None, Even, Odd };

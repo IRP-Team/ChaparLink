@@ -69,6 +69,14 @@ uart.send("temperature", 24.7);
 
 ### Python در Linux
 
+نسخه توسعه 2.0.0 را می‌توان با دستور زیر نصب کرد:
+
+```bash
+python3 -m pip install "git+https://github.com/IRP-Team/ChaparLink.git@v2.0.0-dev#subdirectory=python"
+```
+
+API جدید Python: `send_value` برای ارسال عادی، `send_reliable` برای ارسال با ACK، `on_receive` برای دریافت یک نام، `on_receive_any` برای دریافت همه پیام‌ها و `last_received` برای خواندن آخرین مقدار است. نام‌های قبلی همچنان حفظ شده‌اند.
+
 برای نصب مستقیم:
 
 ```bash

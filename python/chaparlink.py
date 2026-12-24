@@ -185,9 +185,11 @@ def _pack(value):
     if isinstance(value, (bytes, bytearray)):
         return BYTES, bytes(value)
     if isinstance(value, (list, tuple)):
-        if all(isinstance(x, int) for x in value):
+        if all(isinstance(x, int) and not isinstance(x, bool) for x in value):
             return INT_LIST, struct.pack("<%dq" % len(value), *value)
-        return FLOAT_LIST, struct.pack("<%dd" % len(value), *value)
+        if all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in value):
+            return FLOAT_LIST, struct.pack("<%dd" % len(value), *value)
+        raise TypeError("numeric lists may contain only int or float values")
     raise TypeError("cannot send %s" % type(value).__name__)
 
 
@@ -327,6 +329,9 @@ class Chapar:
 
     @_locked
     def send_big(self, name, data):
+        if not isinstance(data, (bytes, bytearray, memoryview)):
+            raise TypeError("large payload must be bytes-like")
+        data = bytes(data)
         key = self._key(name)
         room = MAX_PAYLOAD - len(key) - 9
         for offset in range(0, max(len(data), 1), room):
@@ -496,7 +501,11 @@ class Chapar:
             self._big = (name, bytearray())
         if not self._big or self._big[0] != name or offset != len(self._big[1]):
             return
-        self._big[1].extend(data[n + 9:])
+        chunk = data[n + 9:]
+        if offset > total or len(chunk) > total - offset:
+            self._big = None
+            return
+        self._big[1].extend(chunk)
         if len(self._big[1]) == total:
             done, self._big = bytes(self._big[1]), None
             self._bigs[name](done)

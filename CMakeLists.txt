@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.10)
+project(ChaparLink CXX)
+set(CMAKE_CXX_STANDARD 11)
+add_library(chaparlink src/Chapar.cpp src/internal/protocol.cpp src/internal/linux_driver.cpp)
+target_include_directories(chaparlink PUBLIC src)
+add_executable(demo examples/linux/main.cpp)
+target_link_libraries(demo chaparlink pthread)

@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "chaparlink"
 version = "2.0.0"
 description = "Reliable named UART messaging for embedded devices, Linux, Raspberry Pi and Jetson"
-requires-python = ">=3.8"
+requires-python = ">=3.9"
 license = { file = "../LICENSE" }
 authors = [{ name = "IRP-Team" }]
 dependencies = ["pyserial>=3.5"]

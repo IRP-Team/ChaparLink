@@ -17,7 +17,7 @@ TX→RX ، RX→TX ، GND→GND. فقط 3.3 ولت؛ 5 ولت و RS232 را مس
 |---|---|---|
 | شروع | `uart.begin(...)` | `uart = Chapar()` |
 | ارسال | `uart.send("temp", 23.5)` | `uart.send("temp", 23.5)` |
-| ارسال با تأیید | `uart.confirm().send(...)` | `send(..., confirm=True)` |
+| ارسال با تأیید | `uart.sendSafe(...)` | `send(..., confirm=True)` |
 | لیست | `uart.sendList("xs", arr, n)` | `send("xs", [1,2])` |
 | فایل و داده‌ی بزرگ | `sendBig` / `onBig` | `send_big` / `on_big` |
 | دریافت | `on` / `onAny` | `on` / `on_any` |

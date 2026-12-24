@@ -5,42 +5,57 @@ namespace chapar {
 #if defined(ARDUINO) || defined(ESP_PLATFORM)
 void Chapar::taskMain(void* self) {
   Chapar& c = *static_cast<Chapar*>(self);
-  while (!c.stop_) { c.update(); vTaskDelay(1); }
+  for (;;) {
+    { Guard guard(c.mutex_); if (c.stop_) { c.alive_ = false; break; } }
+    c.update();
+    vTaskDelay(1);
+  }
   c.running_ = false;
   vTaskDelete(nullptr);
 }
 bool Chapar::startBackground() {
   Guard guard(mutex_);
-  if (running_) { stop_ = false; return true; }
+  if (alive_) { stop_ = false; return true; }
+  while (running_) vTaskDelay(1);  // old task is finishing
+  alive_ = true;
   stop_ = false;
   running_ = true;
-  if (xTaskCreate(&Chapar::taskMain, "chapar", 8192, this, 2, &task_) != pdPASS) running_ = false;
+  if (xTaskCreate(&Chapar::taskMain, "chapar", 8192, this, 2, &task_) != pdPASS) running_ = alive_ = false;
   return running_;
 }
 void Chapar::stopBackground() {
   stop_ = true;
   if (xTaskGetCurrentTaskHandle() == task_) return;  // the task ends by itself
+  { Guard guard(mutex_); if (updating_) return; }  // in a handler: waiting would deadlock
   while (running_) vTaskDelay(1);
 }
 #else
 bool Chapar::startBackground() {
-  if (thread_.joinable()) {
-    if (thread_.get_id() == std::this_thread::get_id()) { stop_ = false; return true; }
-    if (!stop_) return true;
-    thread_.join();
-  }
+  Guard guard(mutex_);
+  if (alive_) { stop_ = false; return true; }
+  if (thread_.joinable()) thread_.join();  // its loop has already exited
   stop_ = false;
-  thread_ = std::thread([this] { while (!stop_) { update(); driver_.idle(); } });
+  alive_ = true;
+  thread_ = std::thread([this] {
+    for (;;) {
+      { Guard g(mutex_); if (stop_) { alive_ = false; break; } }
+      update();
+      driver_.idle();
+    }
+  });
   return true;
 }
 void Chapar::stopBackground() {
   stop_ = true;
-  if (thread_.joinable() && thread_.get_id() != std::this_thread::get_id()) thread_.join();
+  if (thread_.get_id() == std::this_thread::get_id()) return;
+  { Guard guard(mutex_); if (updating_) return; }  // in a handler: waiting would deadlock
+  if (thread_.joinable()) thread_.join();
 }
 #endif
 
 void Chapar::update() {
   Guard guard(mutex_);
+  struct Depth { int& d; Depth(int& x) : d(x) { ++d; } ~Depth() { --d; } } depth(updating_);
   protocol_.update();
   if (inUpdate_) return;
   inUpdate_ = true;

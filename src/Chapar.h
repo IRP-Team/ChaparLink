@@ -61,7 +61,12 @@ class Chapar {
   const char* portError() const { return driver_.error().c_str(); }
 #endif
   Chapar(const Chapar&) = delete;
-  ~Chapar() { stopBackground(); }
+  ~Chapar() {
+    stopBackground();
+#if !defined(ARDUINO) && !defined(ESP_PLATFORM)
+    if (thread_.joinable()) thread_.join();
+#endif
+  }
 
   // ---------- loop ----------
   void update();
@@ -153,6 +158,8 @@ class Chapar {
   TrafficHandler traffic_;
   Task connected_, disconnected_;
   Data reply_;
+  int updating_ = 0;     // > 0 while update() runs (handlers are called from it)
+  bool alive_ = false;   // background loop has not decided to exit
   std::vector<uint8_t> big_;
   std::string bigName_;
   size_t maxBig_ = 32 * 1024;

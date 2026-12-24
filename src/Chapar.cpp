@@ -1,3 +1,4 @@
+#if !defined(ARDUINO) || defined(ARDUINO_ARCH_ESP32)  // other boards use lite/
 #include "Chapar.h"
 
 namespace chapar {
@@ -210,3 +211,4 @@ void Chapar::receiveBig(const uint8_t* d, size_t n) {
   }
 }
 }
+#endif
